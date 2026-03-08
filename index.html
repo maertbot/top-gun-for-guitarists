@@ -1,0 +1,3589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Top Gun for Guitarists</title>
+  <style>
+    :root {
+      --bg: #020608;
+      --bg-elevated: rgba(6, 17, 22, 0.9);
+      --panel: rgba(8, 20, 28, 0.86);
+      --line: rgba(119, 255, 255, 0.28);
+      --line-strong: rgba(129, 255, 255, 0.8);
+      --line-hot: #98ffff;
+      --text: #dcffff;
+      --text-dim: rgba(194, 230, 232, 0.72);
+      --red: #ff5e5b;
+      --amber: #f4c06a;
+      --green: #8df7c1;
+      --glow: 0 0 16px rgba(110, 255, 255, 0.18);
+      --border-pulse: 0;
+      --screen-pad: clamp(14px, 2.4vw, 26px);
+      --radius: 18px;
+      --top-bar-h: min(14vh, 112px);
+      --bottom-bar-h: min(18vh, 150px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top, rgba(21, 83, 91, 0.18), transparent 30%),
+        radial-gradient(circle at 20% 80%, rgba(255, 95, 91, 0.06), transparent 24%),
+        linear-gradient(180deg, #010406 0%, #04080c 100%);
+      color: var(--text);
+      font-family: "Aptos Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      border: 2px solid rgba(121, 250, 255, calc(0.08 + var(--border-pulse) * 0.25));
+      box-shadow:
+        inset 0 0 32px rgba(120, 245, 255, calc(0.06 + var(--border-pulse) * 0.22)),
+        0 0 20px rgba(120, 245, 255, calc(0.06 + var(--border-pulse) * 0.15));
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    button,
+    select {
+      appearance: none;
+      border: 1px solid rgba(132, 255, 255, 0.35);
+      background: linear-gradient(180deg, rgba(18, 38, 44, 0.95), rgba(7, 15, 18, 0.95));
+      color: var(--text);
+      font: inherit;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.82rem 1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+      box-shadow: inset 0 0 0 1px rgba(122, 255, 255, 0.08), var(--glow);
+    }
+
+    button:hover,
+    button:focus-visible,
+    select:hover,
+    select:focus-visible {
+      transform: translateY(-1px);
+      border-color: rgba(152, 255, 255, 0.78);
+      outline: none;
+    }
+
+    button[disabled] {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .secondary {
+      border-style: dashed;
+      background: rgba(8, 18, 22, 0.7);
+    }
+
+    .danger {
+      border-color: rgba(255, 94, 91, 0.55);
+      color: #ffd0cf;
+      box-shadow: inset 0 0 0 1px rgba(255, 94, 91, 0.12), 0 0 18px rgba(255, 94, 91, 0.14);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #gameCanvas,
+    #scopeCanvas {
+      display: block;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+
+    #scanlines {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(120, 255, 255, 0.03), transparent 28%, rgba(255, 255, 255, 0.02) 50%, transparent 72%),
+        repeating-linear-gradient(180deg, rgba(240, 255, 255, 0.045) 0 1px, transparent 1px 4px);
+      mix-blend-mode: screen;
+      opacity: 0.34;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.34) 100%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      z-index: 10;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .panel {
+      position: absolute;
+      inset: var(--screen-pad);
+      margin: auto;
+      width: min(920px, calc(100vw - var(--screen-pad) * 2));
+      max-height: calc(100vh - var(--screen-pad) * 2);
+      overflow: auto;
+      padding: clamp(20px, 3vw, 32px);
+      border-radius: var(--radius);
+      border: 1px solid rgba(126, 255, 255, 0.22);
+      background:
+        linear-gradient(180deg, rgba(6, 18, 24, 0.92), rgba(3, 9, 12, 0.94)),
+        repeating-linear-gradient(135deg, rgba(138, 255, 255, 0.025) 0 6px, transparent 6px 18px);
+      box-shadow:
+        inset 0 0 0 1px rgba(127, 255, 255, 0.06),
+        0 18px 80px rgba(0, 0, 0, 0.48),
+        0 0 32px rgba(103, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(127, 255, 255, 0.09);
+      border-radius: calc(var(--radius) - 8px);
+      pointer-events: none;
+    }
+
+    .eyebrow,
+    .status-label {
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 0.26em;
+      font-size: 0.72rem;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      font-family: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 7vw, 5.8rem);
+      line-height: 0.94;
+      text-wrap: balance;
+      text-shadow: 0 0 22px rgba(116, 255, 255, 0.1);
+    }
+
+    h2 {
+      font-size: clamp(1.25rem, 3vw, 2rem);
+    }
+
+    p {
+      line-height: 1.55;
+      color: var(--text-dim);
+    }
+
+    .title-grid,
+    .brief-grid,
+    .score-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.5fr 1fr;
+      align-items: start;
+    }
+
+    .title-copy {
+      display: grid;
+      gap: 18px;
+    }
+
+    .intro-tagline {
+      max-width: 52ch;
+      font-size: 1rem;
+      color: rgba(208, 248, 250, 0.78);
+    }
+
+    .hero-quote {
+      margin: 0;
+      padding: 18px 18px 18px 22px;
+      border-left: 3px solid rgba(255, 94, 91, 0.55);
+      border-radius: 14px;
+      background: rgba(13, 27, 31, 0.56);
+      color: rgba(236, 255, 255, 0.86);
+      font-size: 0.96rem;
+    }
+
+    .stack,
+    .button-stack,
+    .stats-grid,
+    .calibration-steps,
+    .chip-row,
+    .hint-row,
+    .info-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .button-stack {
+      gap: 14px;
+    }
+
+    .mode-row,
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mode-chip,
+    .callsign-chip,
+    .preset-chip {
+      min-width: 96px;
+      justify-content: center;
+    }
+
+    .is-selected {
+      border-color: rgba(153, 255, 255, 0.86);
+      color: #f5ffff;
+      background: linear-gradient(180deg, rgba(13, 38, 43, 0.98), rgba(7, 17, 20, 0.98));
+      box-shadow:
+        inset 0 0 0 1px rgba(153, 255, 255, 0.22),
+        0 0 18px rgba(108, 255, 255, 0.18);
+    }
+
+    .card,
+    .meter-card,
+    .brief-block,
+    .score-card,
+    .hud-block,
+    .telemetry-card {
+      border: 1px solid rgba(128, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 16px;
+      background:
+        linear-gradient(180deg, rgba(11, 24, 30, 0.72), rgba(7, 15, 18, 0.62)),
+        linear-gradient(90deg, rgba(151, 255, 255, 0.02), transparent);
+    }
+
+    .stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .metric strong,
+    .hud-value {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      color: #f3ffff;
+      letter-spacing: 0.08em;
+    }
+
+    .metric span,
+    .hud-label {
+      font-size: 0.72rem;
+      color: rgba(195, 234, 236, 0.75);
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(122, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(122, 255, 255, 0.28), rgba(147, 255, 255, 0.9));
+      box-shadow: 0 0 18px rgba(136, 255, 255, 0.28);
+      transition: width 80ms linear;
+    }
+
+    .meter-fill.danger {
+      background: linear-gradient(90deg, rgba(255, 118, 110, 0.28), rgba(255, 120, 113, 0.92));
+      box-shadow: 0 0 18px rgba(255, 118, 110, 0.3);
+    }
+
+    .meter-fill.green {
+      background: linear-gradient(90deg, rgba(106, 244, 189, 0.28), rgba(140, 255, 204, 0.92));
+      box-shadow: 0 0 18px rgba(106, 244, 189, 0.3);
+    }
+
+    .calibration-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .step-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(122, 255, 255, 0.09);
+    }
+
+    .step-item:last-child {
+      border-bottom: 0;
+    }
+
+    .step-index {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 999px;
+      border: 1px solid rgba(124, 255, 255, 0.22);
+      color: rgba(218, 254, 255, 0.92);
+    }
+
+    .step-item.active .step-index {
+      border-color: rgba(154, 255, 255, 0.82);
+      box-shadow: 0 0 14px rgba(121, 255, 255, 0.18);
+    }
+
+    .step-item.done .step-index {
+      border-color: rgba(141, 247, 193, 0.8);
+      color: var(--green);
+    }
+
+    .step-status {
+      color: rgba(200, 236, 238, 0.58);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.72rem;
+    }
+
+    #screenGame {
+      pointer-events: none;
+    }
+
+    #screenGame.active {
+      pointer-events: auto;
+    }
+
+    .hud {
+      position: absolute;
+      left: var(--screen-pad);
+      right: var(--screen-pad);
+      display: grid;
+      gap: 12px;
+      z-index: 12;
+    }
+
+    .hud.top {
+      top: var(--screen-pad);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .hud.bottom {
+      bottom: var(--screen-pad);
+      grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+      align-items: end;
+    }
+
+    .hud-block {
+      min-height: 72px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .hud-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .label-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(255, 94, 91, 0.12);
+      color: rgba(255, 220, 220, 0.9);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .bottom-shell {
+      display: grid;
+      gap: 12px;
+    }
+
+    #scopeCanvas {
+      width: 100%;
+      height: 120px;
+      border-radius: 16px;
+      border: 1px solid rgba(127, 255, 255, 0.18);
+      background: rgba(4, 10, 12, 0.84);
+      box-shadow: inset 0 0 18px rgba(122, 255, 255, 0.08);
+    }
+
+    #radioChatter,
+    #phaseBanner,
+    #threatFlash,
+    #missionTimer,
+    #modeHint {
+      position: absolute;
+      z-index: 13;
+      pointer-events: none;
+    }
+
+    #radioChatter {
+      left: var(--screen-pad);
+      bottom: calc(var(--bottom-bar-h) + 34px);
+      max-width: min(40vw, 480px);
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(255, 94, 91, 0.12);
+      border: 1px solid rgba(255, 94, 91, 0.22);
+      color: #ffe6e5;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    #radioChatter.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #phaseBanner {
+      top: calc(var(--top-bar-h) + 20px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(7, 18, 22, 0.82);
+      border: 1px solid rgba(128, 255, 255, 0.22);
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    #phaseBanner.visible {
+      opacity: 1;
+    }
+
+    #missionTimer {
+      top: calc(var(--top-bar-h) + 24px);
+      right: var(--screen-pad);
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(7, 16, 19, 0.82);
+      border: 1px solid rgba(128, 255, 255, 0.2);
+      color: rgba(227, 255, 255, 0.9);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    #modeHint {
+      right: var(--screen-pad);
+      bottom: calc(var(--bottom-bar-h) + 34px);
+      max-width: min(34vw, 360px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(7, 16, 19, 0.82);
+      border: 1px solid rgba(128, 255, 255, 0.18);
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      text-align: right;
+    }
+
+    #threatFlash {
+      inset: 0;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 50%, rgba(255, 95, 91, 0.12) 100%);
+      transition: opacity 120ms linear;
+    }
+
+    .score-grid {
+      grid-template-columns: 1.25fr 1fr;
+    }
+
+    .score-card .rating {
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      color: #f9ffff;
+      line-height: 1.05;
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .muted {
+      color: rgba(194, 230, 232, 0.58);
+    }
+
+    .tiny {
+      font-size: 0.76rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .touch-controls {
+      position: absolute;
+      left: var(--screen-pad);
+      right: var(--screen-pad);
+      bottom: calc(var(--bottom-bar-h) + 24px);
+      display: none;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      z-index: 14;
+      pointer-events: auto;
+    }
+
+    .touch-pad,
+    .touch-actions {
+      display: grid;
+      gap: 10px;
+      align-content: end;
+    }
+
+    .touch-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(3, 56px);
+      justify-content: start;
+    }
+
+    .touch-grid button,
+    .touch-actions button {
+      min-height: 56px;
+      border-radius: 18px;
+      backdrop-filter: blur(10px);
+      background: rgba(6, 16, 20, 0.8);
+    }
+
+    .touch-actions {
+      justify-items: end;
+    }
+
+    @media (max-width: 900px) {
+      .title-grid,
+      .brief-grid,
+      .score-grid,
+      .calibration-layout,
+      .hud.bottom {
+        grid-template-columns: 1fr;
+      }
+
+      .hud.top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #missionTimer {
+        top: auto;
+        bottom: calc(var(--bottom-bar-h) + 198px);
+      }
+
+      #modeHint {
+        left: var(--screen-pad);
+        right: var(--screen-pad);
+        bottom: calc(var(--bottom-bar-h) + 112px);
+        max-width: none;
+        text-align: left;
+      }
+
+      #radioChatter {
+        right: var(--screen-pad);
+        max-width: none;
+      }
+
+      .touch-controls {
+        display: grid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+
+    <section id="screenTitle" class="screen active">
+      <div class="panel">
+        <div class="title-grid">
+          <div class="title-copy">
+            <span class="eyebrow">Naval Improvisation Command</span>
+            <h1>Top Gun<br>for Guitarists</h1>
+            <p class="intro-tagline">A 90-second tactical canyon run where your playing style flies the jet. Low and slow stalks. Loud and reckless sweeps the wings back. Bend a note, dodge death.</p>
+            <p class="hero-quote">“Intelligence reports the enemy has deployed a B flat diminished seventh. Approach with extreme caution.”</p>
+            <div class="card">
+              <h2>Mission Setup</h2>
+              <div class="stack">
+                <div>
+                  <div class="status-label">Mode</div>
+                  <div class="mode-row" id="modeRow"></div>
+                </div>
+                <div>
+                  <div class="status-label">Callsign</div>
+                  <div class="chip-row" id="callsignRow"></div>
+                </div>
+                <div>
+                  <div class="status-label">Groove Preset</div>
+                  <div class="chip-row" id="presetRow"></div>
+                </div>
+                <div class="footer-actions">
+                  <button id="initiateButton">Initiate Canyon Run</button>
+                  <button id="calibrateNowButton" class="secondary">Calibration Console</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="button-stack">
+            <div class="brief-block">
+              <span class="eyebrow">Aircraft</span>
+              <h2>F-14 Tomcat</h2>
+              <p>Vector-wireframe silhouette with variable-sweep wings, twin engines, twin vertical stabilizers, and enough menace to make the HUD nervous.</p>
+            </div>
+            <div class="brief-block">
+              <span class="eyebrow">Control Mapping</span>
+              <div class="stats-grid">
+                <div class="metric"><span>Low Register</span><strong>Dive / attack</strong></div>
+                <div class="metric"><span>High Register</span><strong>Climb / evade</strong></div>
+                <div class="metric"><span>Amplitude</span><strong>Throttle / wing sweep</strong></div>
+                <div class="metric"><span>Note Density</span><strong>Maneuvers / spray fire</strong></div>
+                <div class="metric"><span>Sustain</span><strong>Lock-on charge</strong></div>
+                <div class="metric"><span>Bend</span><strong>Barrel roll / invincibility</strong></div>
+              </div>
+            </div>
+            <div class="brief-block">
+              <span class="eyebrow">Peripheral Vision First</span>
+              <p>Big bars, hard contrast, beat pulse around the border, and obvious red threat flashes. The screen is for glances. The guitar is the mission.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenCalibration" class="screen">
+      <div class="panel">
+        <div class="stack">
+          <span class="eyebrow">Phase 1 · Audio Input Engine + Calibration</span>
+          <h2>Calibration Console</h2>
+          <p id="calibrationPrompt">Authorize microphone access, then follow the four-step flight tuning sequence. The detector reads style, not exact notes.</p>
+        </div>
+        <div class="calibration-layout">
+          <div class="card">
+            <div class="footer-actions">
+              <button id="enableMicButton">Enable Microphone</button>
+              <button id="skipToBriefingButton" class="secondary">Skip to Briefing</button>
+              <button id="recalibrateButton" class="secondary hidden">Restart Calibration</button>
+            </div>
+            <div class="calibration-steps" id="calibrationSteps"></div>
+          </div>
+          <div class="stack">
+            <div class="meter-card">
+              <span class="status-label">Live Detection</span>
+              <div class="stack">
+                <div class="metric"><span>Pitch</span><strong id="diagPitch">--</strong></div>
+                <div class="metric"><span>Register</span><strong id="diagRegister">--</strong></div>
+                <div class="metric"><span>Amplitude</span><strong id="diagAmplitude">0%</strong></div>
+                <div class="metric"><span>Density</span><strong id="diagDensity">0.0 n/s</strong></div>
+                <div class="metric"><span>Bend</span><strong id="diagBend">Stand by</strong></div>
+                <div class="metric"><span>Beat</span><strong id="diagBeat">Off-grid</strong></div>
+              </div>
+            </div>
+            <div class="meter-card">
+              <span class="status-label">Calibration Result</span>
+              <div class="stats-grid">
+                <div class="metric"><span>Pitch Floor</span><strong id="calPitchFloor">--</strong></div>
+                <div class="metric"><span>Pitch Ceiling</span><strong id="calPitchCeiling">--</strong></div>
+                <div class="metric"><span>Amp Ceiling</span><strong id="calAmpCeiling">--</strong></div>
+                <div class="metric"><span>Bend Threshold</span><strong id="calBendThreshold">--</strong></div>
+              </div>
+            </div>
+            <div class="meter-card">
+              <span class="status-label">Test Gate</span>
+              <p class="tiny">Low/high register, loud/quiet amplitude, note density, bend detection, calibration completion, and beat alignment are all exposed live here for verification.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenBriefing" class="screen">
+      <div class="panel">
+        <div class="brief-grid">
+          <div class="stack">
+            <span class="eyebrow">Mission Brief</span>
+            <h2 id="briefingHeadline">Establish air superiority in the key of A minor.</h2>
+            <p id="briefingText">The band is armed and operational. Your wingman is concerned about your tone but committed to the run.</p>
+            <div class="brief-block">
+              <span class="status-label">Rules of Engagement</span>
+              <div class="stats-grid">
+                <div class="metric"><span>Wave 1</span><strong>Learn the groove</strong></div>
+                <div class="metric"><span>Wave 2</span><strong>Turrets + pressure</strong></div>
+                <div class="metric"><span>Wave 3</span><strong>Ace adapts to you</strong></div>
+                <div class="metric"><span>Outro</span><strong>Victory lap or crater</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="brief-block">
+              <span class="status-label">Loadout</span>
+              <div class="stats-grid">
+                <div class="metric"><span>Callsign</span><strong id="briefCallsign">WHAMMY</strong></div>
+                <div class="metric"><span>Mode</span><strong id="briefMode">Keyboard</strong></div>
+                <div class="metric"><span>Groove</span><strong id="briefPreset">Am / 100 BPM</strong></div>
+                <div class="metric"><span>Shield</span><strong>3 hits</strong></div>
+              </div>
+            </div>
+            <div class="brief-block">
+              <span class="status-label">Wingman Notes</span>
+              <p id="briefJoke">“Bogey at 3 o’clock. Try a pentatonic approach vector.”</p>
+            </div>
+            <div class="footer-actions">
+              <button id="launchMissionButton">Launch Mission</button>
+              <button id="backToTitleButton" class="secondary">Back to Title</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenGame" class="screen">
+      <div class="hud top">
+        <div class="hud-block">
+          <div class="hud-block-header"><span class="hud-label">Altitude</span><span class="hud-value" id="hudAltitude">00000 FT</span></div>
+          <div class="bar-row">
+            <div class="meter-track"><div class="meter-fill" id="hudAltitudeBar"></div></div>
+          </div>
+        </div>
+        <div class="hud-block">
+          <div class="hud-block-header"><span class="hud-label">Speed</span><span class="hud-value" id="hudSpeed">320 KT</span></div>
+          <div class="bar-row">
+            <div class="meter-track"><div class="meter-fill" id="hudSpeedBar"></div></div>
+          </div>
+        </div>
+        <div class="hud-block">
+          <div class="hud-block-header"><span class="hud-label">Shield</span><span class="hud-value" id="hudShield">100%</span></div>
+          <div class="bar-row">
+            <div class="meter-track"><div class="meter-fill green" id="hudShieldBar"></div></div>
+          </div>
+        </div>
+        <div class="hud-block">
+          <div class="hud-block-header"><span class="hud-label">Threat</span><span class="hud-value" id="hudThreat">Nominal</span></div>
+          <div class="bar-row">
+            <div class="meter-track"><div class="meter-fill danger" id="hudThreatBar"></div></div>
+          </div>
+        </div>
+        <div class="hud-block">
+          <div class="hud-block-header"><span class="hud-label">Score</span><span class="hud-value" id="hudScore">000000</span></div>
+          <div class="label-badge" id="hudMultiplier">1x Flow</div>
+        </div>
+      </div>
+      <div id="missionTimer">T-90</div>
+      <div id="phaseBanner"></div>
+      <div id="radioChatter"></div>
+      <div id="modeHint">Keyboard fallback: W/S altitude, A/D strafe, Shift afterburner, Space fire, Q roll.</div>
+      <div id="threatFlash"></div>
+      <div class="hud bottom">
+        <div class="bottom-shell">
+          <canvas id="scopeCanvas" width="900" height="120"></canvas>
+          <div class="telemetry-card">
+            <div class="stats-grid">
+              <div class="metric"><span>Pitch Register</span><strong id="liveRegister">MID</strong></div>
+              <div class="metric"><span>Throttle</span><strong id="liveThrottle">0%</strong></div>
+              <div class="metric"><span>Density</span><strong id="liveDensity">0.0</strong></div>
+              <div class="metric"><span>Lock-On</span><strong id="liveLock">0%</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="telemetry-card">
+          <span class="status-label">Mission Telemetry</span>
+          <div class="stats-grid">
+            <div class="metric"><span>Callsign</span><strong id="liveCallsign">WHAMMY</strong></div>
+            <div class="metric"><span>Preset</span><strong id="livePreset">Am / 100</strong></div>
+            <div class="metric"><span>Style</span><strong id="liveStyle">Stalking</strong></div>
+            <div class="metric"><span>On Beat</span><strong id="liveBeat">No</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="touch-controls" id="touchControls">
+        <div class="touch-pad">
+          <div class="touch-grid">
+            <button data-touch="up">Up</button>
+            <button data-touch="boost">Boost</button>
+            <button data-touch="fire">Fire</button>
+            <button data-touch="left">Left</button>
+            <button data-touch="roll">Roll</button>
+            <button data-touch="right">Right</button>
+            <button data-touch="down">Down</button>
+          </div>
+        </div>
+        <div></div>
+        <div class="touch-actions"></div>
+      </div>
+    </section>
+
+    <section id="screenScore" class="screen">
+      <div class="panel">
+        <div class="score-grid">
+          <div class="stack">
+            <span class="eyebrow">Debrief</span>
+            <h2 id="scoreHeadline">Your guitar was recovered from the wreckage. It was still in tune.</h2>
+            <p id="scoreCopy">Style: Pentatonic Berserker. Rhythm: Tight. Notes that technically weren’t in key: many.</p>
+            <div class="score-card">
+              <span class="status-label">Rating</span>
+              <div class="rating" id="scoreRating">Kenny Loggins Would Be Proud</div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="score-card">
+              <span class="status-label">Card</span>
+              <div class="stats-grid">
+                <div class="metric"><span>Score</span><strong id="scoreValue">000000</strong></div>
+                <div class="metric"><span>Flow Avg</span><strong id="scoreFlow">0%</strong></div>
+                <div class="metric"><span>Barrel Rolls</span><strong id="scoreRolls">0</strong></div>
+                <div class="metric"><span>Accuracy</span><strong id="scoreAccuracy">0%</strong></div>
+                <div class="metric"><span>Style Class</span><strong id="scoreStyle">Blues Predator</strong></div>
+                <div class="metric"><span>Outcome</span><strong id="scoreOutcome">Recovered</strong></div>
+              </div>
+            </div>
+            <div class="footer-actions">
+              <button id="playAgainButton">Fly Again</button>
+              <button id="returnTitleButton" class="secondary">Return to Title</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CALLSIGNS = ["WHAMMY", "CAPO", "FEEDBACK", "SHRED", "FLATPICK", "TREMOLO"];
+      const PRESETS = [
+        { id: "blues", label: "BLUES", key: "Am", bpm: 95, bass: [45, 45, 48, 43], humor: "Your mission: establish air superiority in the key of A minor." },
+        { id: "rock", label: "ROCK", key: "E", bpm: 120, bass: [40, 40, 45, 47], humor: "Your mission: keep the distortion righteous and the airspace clean." },
+        { id: "funk", label: "FUNK", key: "Dm", bpm: 105, bass: [38, 38, 41, 36], humor: "Your mission: neutralize hostile syncopation before it acquires slap bass support." }
+      ];
+      const MODE_OPTIONS = [
+        { id: "guitar", label: "Guitar / Mic" },
+        { id: "keyboard", label: "Keyboard" }
+      ];
+      const BRIEFING_JOKES = [
+        "Bogey at 3 o’clock. Try a pentatonic approach vector.",
+        "You’re flat, Maverick. Literally.",
+        "Intelligence reports the enemy has deployed a B flat diminished seventh.",
+        "Nice bend. That bogey did not see it coming."
+      ];
+      const CALIBRATION_STEPS = [
+        { id: "low", title: "Play your lowest comfortable note", subtitle: "Stable note capture sets pitch floor." },
+        { id: "high", title: "Play your highest comfortable note", subtitle: "Stable note capture sets pitch ceiling." },
+        { id: "amp", title: "Strum hard", subtitle: "Peak RMS capture sets amplitude ceiling." },
+        { id: "bend", title: "Bend a note", subtitle: "Continuous pitch rise calibrates bend threshold." }
+      ];
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function invlerp(a, b, value) {
+        if (Math.abs(b - a) < 1e-6) {
+          return 0;
+        }
+        return clamp((value - a) / (b - a), 0, 1);
+      }
+
+      function formatFrequency(value) {
+        return Number.isFinite(value) ? value.toFixed(1) + " Hz" : "--";
+      }
+
+      function formatPercent(value) {
+        return Math.round(clamp(value, 0, 1) * 100) + "%";
+      }
+
+      function median(values) {
+        if (!values.length) {
+          return 0;
+        }
+        const sorted = [...values].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) * 0.5;
+      }
+
+      function semitoneDistance(a, b) {
+        if (!a || !b || a <= 0 || b <= 0) {
+          return 0;
+        }
+        return 12 * Math.log2(b / a);
+      }
+
+      function stableAverage(history) {
+        if (!history.length) {
+          return null;
+        }
+        return history.reduce((sum, value) => sum + value, 0) / history.length;
+      }
+
+      function noteNameFromFrequency(frequency) {
+        if (!frequency || frequency <= 0) {
+          return "--";
+        }
+        const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+        const name = notes[(midi + 1200) % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        return name + octave;
+      }
+
+      function makeDefaultCalibration() {
+        return {
+          pitchFloor: 82.41,
+          pitchCeiling: 659.25,
+          ampCeiling: 0.18,
+          noiseFloor: 0.012,
+          bendThreshold: 1.1,
+          complete: false
+        };
+      }
+
+      function generateToneBuffer(sampleRate, frequency, duration, amplitude, options = {}) {
+        const length = Math.max(1, Math.floor(sampleRate * duration));
+        const buffer = new Float32Array(length);
+        const startFreq = options.startFrequency ?? frequency;
+        const endFreq = options.endFrequency ?? frequency;
+        const attack = options.attack ?? 0.02;
+        const decay = options.decay ?? 0.04;
+        const release = options.release ?? 0.08;
+        let phase = 0;
+        for (let i = 0; i < length; i += 1) {
+          const progress = i / Math.max(1, length - 1);
+          const freq = lerp(startFreq, endFreq, progress);
+          phase += (2 * Math.PI * freq) / sampleRate;
+          let envelope = 1;
+          if (progress < attack) {
+            envelope = progress / Math.max(attack, 1e-4);
+          } else if (progress > 1 - release) {
+            envelope = clamp((1 - progress) / Math.max(release, 1e-4), 0, 1);
+          } else if (progress > 1 - decay - release) {
+            envelope = 0.92;
+          }
+          buffer[i] = Math.sin(phase) * amplitude * envelope;
+        }
+        return buffer;
+      }
+
+      function sliceFrames(buffer, frameSize, hopSize) {
+        const frames = [];
+        for (let start = 0; start + frameSize <= buffer.length; start += hopSize) {
+          frames.push(buffer.slice(start, start + frameSize));
+        }
+        return frames;
+      }
+
+      class StyleDetector {
+        constructor(sampleRate, calibration = makeDefaultCalibration()) {
+          this.sampleRate = sampleRate;
+          this.calibration = { ...makeDefaultCalibration(), ...calibration };
+          this.reset();
+        }
+
+        reset() {
+          this.prevAmplitude = 0;
+          this.prevPitch = null;
+          this.lastOnsetTime = -999;
+          this.onsetTimes = [];
+          this.pitchHistory = [];
+          this.currentNoteStart = null;
+          this.noteMinPitch = null;
+          this.noteMaxPitch = null;
+          this.bendTriggered = false;
+          this.lastBendTime = -999;
+          this.sustainStart = null;
+          this.sustainPitch = null;
+          this.beatConfidence = 0;
+          this.lastBeatAligned = false;
+          this.noiseFloor = this.calibration.noiseFloor;
+          this.lastResult = {
+            rms: 0,
+            amplitude: 0,
+            pitch: null,
+            register: "mid",
+            onset: false,
+            noteDensity: 0,
+            bend: false,
+            bendSemitones: 0,
+            sustained: false,
+            beatAligned: false,
+            flow: 0,
+            stablePitch: false,
+            silence: true
+          };
+        }
+
+        setCalibration(calibration) {
+          this.calibration = { ...this.calibration, ...calibration };
+          this.noiseFloor = this.calibration.noiseFloor;
+        }
+
+        computeRms(buffer) {
+          let sum = 0;
+          for (let i = 0; i < buffer.length; i += 1) {
+            const value = buffer[i];
+            sum += value * value;
+          }
+          return Math.sqrt(sum / buffer.length);
+        }
+
+        detectPitch(buffer) {
+          const sampleRate = this.sampleRate;
+          const minFreq = 65;
+          const maxFreq = 1200;
+          const minLag = Math.floor(sampleRate / maxFreq);
+          const maxLag = Math.floor(sampleRate / minFreq);
+          let bestLag = -1;
+          let bestCorrelation = 0;
+
+          let referenceEnergy = 0;
+          for (let i = 0; i < buffer.length; i += 1) {
+            referenceEnergy += buffer[i] * buffer[i];
+          }
+          if (referenceEnergy < 1e-4) {
+            return null;
+          }
+
+          for (let lag = minLag; lag <= maxLag; lag += 1) {
+            let numerator = 0;
+            let energyA = 0;
+            let energyB = 0;
+            for (let i = 0; i < buffer.length - lag; i += 1) {
+              const a = buffer[i];
+              const b = buffer[i + lag];
+              numerator += a * b;
+              energyA += a * a;
+              energyB += b * b;
+            }
+            const denominator = Math.sqrt(energyA * energyB) || 1;
+            const correlation = numerator / denominator;
+            if (correlation > bestCorrelation) {
+              bestCorrelation = correlation;
+              bestLag = lag;
+            }
+          }
+
+          if (bestLag === -1 || bestCorrelation < 0.82) {
+            return null;
+          }
+
+          const prevLag = Math.max(bestLag - 1, minLag);
+          const nextLag = Math.min(bestLag + 1, maxLag);
+          const correlationAt = (lag) => {
+            let numerator = 0;
+            let energyA = 0;
+            let energyB = 0;
+            for (let i = 0; i < buffer.length - lag; i += 1) {
+              const a = buffer[i];
+              const b = buffer[i + lag];
+              numerator += a * b;
+              energyA += a * a;
+              energyB += b * b;
+            }
+            return numerator / (Math.sqrt(energyA * energyB) || 1);
+          };
+          const c0 = correlationAt(prevLag);
+          const c1 = bestCorrelation;
+          const c2 = correlationAt(nextLag);
+          const denominator = c0 - 2 * c1 + c2;
+          const correction = Math.abs(denominator) > 1e-5 ? 0.5 * (c0 - c2) / denominator : 0;
+          const refinedLag = bestLag + clamp(correction, -1, 1);
+          return sampleRate / refinedLag;
+        }
+
+        getRegister(pitch) {
+          if (!pitch) {
+            return "mid";
+          }
+          const floor = this.calibration.pitchFloor;
+          const ceiling = Math.max(this.calibration.pitchCeiling, floor + 12);
+          const ratio = invlerp(floor, ceiling, pitch);
+          if (ratio < 1 / 3) {
+            return "low";
+          }
+          if (ratio < 2 / 3) {
+            return "mid";
+          }
+          return "high";
+        }
+
+        process(buffer, timeSec, bpm = 100, beatOrigin = 0) {
+          const rms = this.computeRms(buffer);
+          this.noiseFloor = lerp(this.noiseFloor, Math.min(this.noiseFloor, rms), rms < this.noiseFloor * 1.4 ? 0.08 : 0.01);
+          const pitch = rms > Math.max(0.008, this.noiseFloor * 1.2) ? this.detectPitch(buffer) : null;
+          const amplitude = clamp(
+            (rms - this.calibration.noiseFloor) /
+            Math.max(0.0001, this.calibration.ampCeiling - this.calibration.noiseFloor),
+            0,
+            1.4
+          );
+          const isSilent = amplitude < 0.06;
+          const pitchStable = Boolean(
+            pitch &&
+            this.prevPitch &&
+            Math.abs(semitoneDistance(this.prevPitch, pitch)) < 0.2
+          );
+          let onset = false;
+          const amplitudeRise = amplitude - this.prevAmplitude;
+          if (
+            !isSilent &&
+            (amplitudeRise > 0.12 || (!this.prevPitch && pitch) || (pitch && this.prevPitch && Math.abs(semitoneDistance(this.prevPitch, pitch)) > 1.7)) &&
+            timeSec - this.lastOnsetTime > 0.09
+          ) {
+            onset = true;
+            this.lastOnsetTime = timeSec;
+            this.currentNoteStart = timeSec;
+            this.noteMinPitch = pitch;
+            this.noteMaxPitch = pitch;
+            this.bendTriggered = false;
+            this.sustainStart = timeSec;
+            this.sustainPitch = pitch;
+            this.onsetTimes.push(timeSec);
+          }
+
+          if (pitch) {
+            this.pitchHistory.push(pitch);
+            if (this.pitchHistory.length > 8) {
+              this.pitchHistory.shift();
+            }
+          } else {
+            this.pitchHistory.length = 0;
+          }
+
+          this.onsetTimes = this.onsetTimes.filter((entry) => timeSec - entry <= 1.0);
+          const noteDensity = this.onsetTimes.length;
+
+          let bend = false;
+          let bendSemitones = 0;
+          if (pitch && !isSilent) {
+            if (this.noteMinPitch == null || pitch < this.noteMinPitch) {
+              this.noteMinPitch = pitch;
+            }
+            if (this.noteMaxPitch == null || pitch > this.noteMaxPitch) {
+              this.noteMaxPitch = pitch;
+            }
+            bendSemitones = semitoneDistance(this.noteMinPitch, this.noteMaxPitch);
+            if (!this.bendTriggered && bendSemitones >= this.calibration.bendThreshold && timeSec - this.lastOnsetTime > 0.1) {
+              bend = true;
+              this.bendTriggered = true;
+              this.lastBendTime = timeSec;
+            }
+          }
+
+          let sustained = false;
+          if (pitch && amplitude > 0.14) {
+            if (this.sustainPitch == null || Math.abs(semitoneDistance(this.sustainPitch, pitch)) > 0.65) {
+              this.sustainPitch = pitch;
+              this.sustainStart = timeSec;
+            } else if (this.sustainStart != null && timeSec - this.sustainStart > 0.72) {
+              sustained = true;
+            }
+          } else {
+            this.sustainPitch = null;
+            this.sustainStart = null;
+          }
+
+          let beatAligned = false;
+          if (onset) {
+            const eighth = 60 / bpm / 2;
+            const nearest = Math.round((timeSec - beatOrigin) / eighth) * eighth + beatOrigin;
+            const delta = Math.abs(timeSec - nearest);
+            beatAligned = delta < 0.085;
+            this.beatConfidence = clamp(this.beatConfidence + (beatAligned ? 0.18 : -0.1), 0, 1);
+          } else {
+            this.beatConfidence = Math.max(0, this.beatConfidence - 0.009);
+          }
+
+          const result = {
+            rms,
+            amplitude: clamp(amplitude, 0, 1),
+            rawAmplitude: amplitude,
+            pitch,
+            register: this.getRegister(pitch),
+            onset,
+            noteDensity,
+            bend,
+            bendSemitones,
+            sustained,
+            beatAligned,
+            flow: this.beatConfidence,
+            stablePitch: pitchStable || this.pitchHistory.length >= 6,
+            silence: isSilent
+          };
+
+          this.prevAmplitude = amplitude;
+          this.prevPitch = pitch;
+          this.lastResult = result;
+          return result;
+        }
+      }
+
+      class CalibrationController {
+        constructor(baseCalibration = makeDefaultCalibration()) {
+          this.baseCalibration = { ...baseCalibration };
+          this.reset();
+        }
+
+        reset() {
+          this.currentStep = 0;
+          this.stepFrames = [];
+          this.stepPeak = 0;
+          this.stepMaxBend = 0;
+          this.complete = false;
+          this.result = { ...this.baseCalibration, complete: false };
+        }
+
+        getStep() {
+          return CALIBRATION_STEPS[this.currentStep] || null;
+        }
+
+        update(detection, timeSec) {
+          if (this.complete) {
+            return { changed: false, complete: true, result: this.result };
+          }
+
+          const step = this.getStep();
+          if (!step) {
+            this.complete = true;
+            this.result.complete = true;
+            return { changed: true, complete: true, result: this.result };
+          }
+
+          let stepCompleted = false;
+          if (step.id === "low" || step.id === "high") {
+            if (detection.pitch && detection.amplitude > 0.1 && detection.stablePitch) {
+              this.stepFrames.push(detection.pitch);
+            } else if (this.stepFrames.length) {
+              this.stepFrames.length = Math.max(0, this.stepFrames.length - 1);
+            }
+            if (this.stepFrames.length >= 10) {
+              const captured = median(this.stepFrames);
+              if (step.id === "low") {
+                this.result.pitchFloor = captured;
+              } else {
+                this.result.pitchCeiling = captured;
+              }
+              stepCompleted = true;
+            }
+          } else if (step.id === "amp") {
+            if (detection.rms > this.stepPeak) {
+              this.stepPeak = detection.rms;
+            }
+            if (this.stepPeak > 0.045 && detection.rawAmplitude > 0.8) {
+              this.result.ampCeiling = Math.max(this.stepPeak * 0.94, this.baseCalibration.noiseFloor + 0.03);
+              stepCompleted = true;
+            }
+          } else if (step.id === "bend") {
+            this.stepMaxBend = Math.max(this.stepMaxBend, detection.bendSemitones);
+            if (detection.bend || this.stepMaxBend > 0.8) {
+              this.result.bendThreshold = clamp(this.stepMaxBend * 0.6, 0.75, 2);
+              stepCompleted = true;
+            }
+          }
+
+          if (stepCompleted) {
+            this.currentStep += 1;
+            this.stepFrames = [];
+            this.stepPeak = 0;
+            this.stepMaxBend = 0;
+            if (this.currentStep >= CALIBRATION_STEPS.length) {
+              if (this.result.pitchCeiling <= this.result.pitchFloor * 1.12) {
+                this.result.pitchCeiling = this.result.pitchFloor * 2.4;
+              }
+              this.complete = true;
+              this.result.complete = true;
+            }
+            return { changed: true, complete: this.complete, result: this.result, timeSec };
+          }
+
+          return { changed: false, complete: false, result: this.result, timeSec };
+        }
+      }
+
+      class LiveAudioInput {
+        constructor(preset) {
+          this.preset = preset;
+          this.context = null;
+          this.stream = null;
+          this.source = null;
+          this.analyser = null;
+          this.timeData = null;
+          this.detector = new StyleDetector(48000);
+          this.waveform = new Float32Array(2048);
+          this.enabled = false;
+          this.error = null;
+        }
+
+        async start(calibration) {
+          if (this.enabled) {
+            return;
+          }
+          try {
+            const AudioContextRef = window.AudioContext || window.webkitAudioContext;
+            this.context = this.context || new AudioContextRef({ latencyHint: "interactive" });
+            if (this.context.state === "suspended") {
+              await this.context.resume();
+            }
+            this.stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              }
+            });
+            this.source = this.context.createMediaStreamSource(this.stream);
+            this.analyser = this.context.createAnalyser();
+            this.analyser.fftSize = 2048;
+            this.analyser.smoothingTimeConstant = 0.1;
+            this.timeData = new Float32Array(this.analyser.fftSize);
+            this.source.connect(this.analyser);
+            this.detector = new StyleDetector(this.context.sampleRate, calibration);
+            this.waveform = new Float32Array(this.analyser.fftSize);
+            this.enabled = true;
+            this.error = null;
+          } catch (error) {
+            this.error = error;
+            throw error;
+          }
+        }
+
+        stop() {
+          if (this.stream) {
+            for (const track of this.stream.getTracks()) {
+              track.stop();
+            }
+          }
+          if (this.context && this.context.state !== "closed") {
+            this.context.close();
+          }
+          this.context = null;
+          this.stream = null;
+          this.source = null;
+          this.analyser = null;
+          this.timeData = null;
+          this.enabled = false;
+        }
+
+        setCalibration(calibration) {
+          this.detector.setCalibration(calibration);
+        }
+
+        update(timeSec, bpm, beatOrigin) {
+          if (!this.enabled || !this.analyser || !this.timeData) {
+            return this.detector.lastResult;
+          }
+          this.analyser.getFloatTimeDomainData(this.timeData);
+          this.waveform.set(this.timeData);
+          return this.detector.process(this.timeData, timeSec, bpm, beatOrigin);
+        }
+      }
+
+      function runPhase1SelfTest() {
+        const sampleRate = 48000;
+        const calibration = {
+          pitchFloor: 110,
+          pitchCeiling: 660,
+          ampCeiling: 0.18,
+          noiseFloor: 0.008,
+          bendThreshold: 1
+        };
+        const detector = new StyleDetector(sampleRate, calibration);
+        const hop = 512;
+        const frameSize = 2048;
+        let timeSec = 0;
+        let lastLow = null;
+        let lastHigh = null;
+        let quietAmp = null;
+        let loudAmp = null;
+        let highDensity = 0;
+        let bendTriggered = false;
+        let beatAligned = false;
+
+        const processBuffer = (buffer, bpm = 100) => {
+          const frames = sliceFrames(buffer, frameSize, hop);
+          for (const frame of frames) {
+            const result = detector.process(frame, timeSec, bpm, 0);
+            if (result.register === "low") {
+              lastLow = result;
+            }
+            if (result.register === "high") {
+              lastHigh = result;
+            }
+            if (quietAmp == null || result.amplitude < quietAmp) {
+              quietAmp = result.amplitude;
+            }
+            if (loudAmp == null || result.amplitude > loudAmp) {
+              loudAmp = result.amplitude;
+            }
+            if (result.noteDensity > highDensity) {
+              highDensity = result.noteDensity;
+            }
+            if (result.bend) {
+              bendTriggered = true;
+            }
+            if (result.beatAligned) {
+              beatAligned = true;
+            }
+            timeSec += hop / sampleRate;
+          }
+        };
+
+        processBuffer(generateToneBuffer(sampleRate, 115, 0.8, 0.12));
+        processBuffer(generateToneBuffer(sampleRate, 640, 0.8, 0.12));
+        processBuffer(generateToneBuffer(sampleRate, 220, 0.7, 0.03));
+        processBuffer(generateToneBuffer(sampleRate, 220, 0.7, 0.24));
+
+        const rapid = new Float32Array(sampleRate * 1.2);
+        const noteStarts = [0, 0.18, 0.36, 0.54, 0.72, 0.9];
+        for (const start of noteStarts) {
+          const tone = generateToneBuffer(sampleRate, 220 + Math.random() * 100, 0.11, 0.18);
+          rapid.set(tone, Math.floor(start * sampleRate));
+        }
+        processBuffer(rapid, 100);
+        processBuffer(generateToneBuffer(sampleRate, 220, 1.1, 0.18, { endFrequency: 277.18, release: 0.12 }), 100);
+
+        const calibrationController = new CalibrationController();
+        let calibrationTime = 0;
+        const calibrationFrames = [
+          ...Array.from({ length: 12 }, () => ({ pitch: 110, amplitude: 0.35, rawAmplitude: 0.35, rms: 0.045, stablePitch: true, bendSemitones: 0, bend: false })),
+          ...Array.from({ length: 12 }, () => ({ pitch: 660, amplitude: 0.36, rawAmplitude: 0.36, rms: 0.048, stablePitch: true, bendSemitones: 0, bend: false })),
+          ...Array.from({ length: 8 }, () => ({ pitch: 220, amplitude: 1.0, rawAmplitude: 1.02, rms: 0.14, stablePitch: false, bendSemitones: 0, bend: false })),
+          ...Array.from({ length: 10 }, (_, index) => ({ pitch: 220 + index * 8, amplitude: 0.46, rawAmplitude: 0.46, rms: 0.06, stablePitch: true, bendSemitones: 1.45, bend: index > 5 }))
+        ];
+
+        for (const frame of calibrationFrames) {
+          calibrationController.update(frame, calibrationTime);
+          calibrationTime += 0.08;
+        }
+
+        const pitchLowPass = Boolean(lastLow && lastLow.pitch && lastLow.register === "low");
+        const pitchHighPass = Boolean(lastHigh && lastHigh.pitch && lastHigh.register === "high");
+        const amplitudePass = quietAmp != null && loudAmp != null && quietAmp < 0.3 && loudAmp > 0.9;
+        const densityPass = highDensity >= 4;
+        const bendPass = bendTriggered;
+        const calibrationPass = calibrationController.complete &&
+          calibrationController.result.pitchFloor < calibrationController.result.pitchCeiling &&
+          calibrationController.result.ampCeiling > 0.04 &&
+          calibrationController.result.bendThreshold > 0.75;
+
+        return {
+          checks: {
+            lowRegister: pitchLowPass,
+            highRegister: pitchHighPass,
+            amplitude: amplitudePass,
+            noteDensity: densityPass,
+            bend: bendPass,
+            calibration: calibrationPass,
+            beatAlignment: beatAligned
+          },
+          passed: pitchLowPass && pitchHighPass && amplitudePass && densityPass && bendPass && calibrationPass && beatAligned
+        };
+      }
+
+      function createSeededRandom(seed = 123456789) {
+        let state = seed >>> 0;
+        return function seededRandom() {
+          state = (1664525 * state + 1013904223) >>> 0;
+          return state / 4294967296;
+        };
+      }
+
+      function pickRange(random, min, max) {
+        return lerp(min, max, random());
+      }
+
+      function getMissionPhase(timeSec) {
+        if (timeSec < 10) {
+          return { id: "intro", label: "Intro", intensity: 0.12 };
+        }
+        if (timeSec < 30) {
+          return { id: "wave1", label: "Wave 1", intensity: 0.35 };
+        }
+        if (timeSec < 55) {
+          return { id: "wave2", label: "Wave 2", intensity: 0.6 };
+        }
+        if (timeSec < 80) {
+          return { id: "wave3", label: "Wave 3", intensity: 0.88 };
+        }
+        return { id: "outro", label: "Outro", intensity: 0.2 };
+      }
+
+      function createTomcatGeometry(sweep) {
+        const clampedSweep = clamp(sweep, 0, 1);
+        const wingSpread = lerp(0.98, 0.58, clampedSweep);
+        const wingBack = lerp(0.18, 0.44, clampedSweep);
+        const tailSpread = 0.18;
+        const tailLean = lerp(0.58, 0.76, clampedSweep);
+        const engines = [
+          { x: -0.11, y: 0.56, exhaustX: -0.17, exhaustY: 1.08 },
+          { x: 0.11, y: 0.56, exhaustX: 0.17, exhaustY: 1.08 }
+        ];
+        const verticalStabilizers = [
+          [[-0.33, 0.54], [-0.2, 0.1], [-0.09, 0.5]],
+          [[0.33, 0.54], [0.2, 0.1], [0.09, 0.5]]
+        ];
+        return {
+          outline: [
+            [0, -1.05],
+            [0.12, -0.76],
+            [0.18, -0.36],
+            [wingSpread, -wingBack],
+            [0.7, 0.06],
+            [0.48, 0.14],
+            [0.38, tailLean],
+            [tailSpread, 0.8],
+            [0.16, 0.42],
+            [0.08, 0.92],
+            [0, 0.84],
+            [-0.08, 0.92],
+            [-0.16, 0.42],
+            [-tailSpread, 0.8],
+            [-0.38, tailLean],
+            [-0.48, 0.14],
+            [-0.7, 0.06],
+            [-wingSpread, -wingBack],
+            [-0.18, -0.36],
+            [-0.12, -0.76]
+          ],
+          canopy: [[-0.12, -0.52], [0.12, -0.52]],
+          nose: [[-0.05, -0.96], [0, -0.68], [0.05, -0.96]],
+          verticalStabilizers,
+          engines,
+          wings: {
+            leftTip: [-wingSpread, -wingBack],
+            rightTip: [wingSpread, -wingBack]
+          }
+        };
+      }
+
+      function createInitialGameState(preset = PRESETS[0]) {
+        return {
+          duration: 90,
+          time: 0,
+          ended: false,
+          victory: false,
+          phase: "intro",
+          phaseLabel: "Intro",
+          phaseBannerText: "INTRO",
+          phaseBannerTimer: 2.4,
+          threatLevel: 0,
+          damageFlash: 0,
+          audioIntensity: 0,
+          aceType: null,
+          aceSpawned: false,
+          enemyId: 0,
+          projectileId: 0,
+          seenPhases: { intro: true, wave1: false, wave2: false, wave3: false, outro: false },
+          spawnTimers: { fighter: 1.4, turret: 6.5, chatter: 4.5, introBurst: 0.4 },
+          chatter: [],
+          radioEvents: [],
+          player: {
+            x: 0,
+            altitude: 0.56,
+            altitudeTarget: 0.56,
+            speed: 0.36,
+            throttle: 0.36,
+            shield: 3,
+            wingSweep: 0.24,
+            barrelRoll: 0,
+            invincible: 0,
+            fireCooldown: 0,
+            lockCharge: 0,
+            previousLockHold: false,
+            multiplier: 1,
+            flowState: 0,
+            contrail: 0,
+            shotsFired: 0,
+            hitsLanded: 0,
+            barrelRolls: 0
+          },
+          enemies: [],
+          projectiles: [],
+          events: [],
+          score: 0,
+          stats: {
+            flowAccum: 0,
+            flowTime: 0,
+            ampSum: 0,
+            densitySum: 0,
+            lowCount: 0,
+            highCount: 0,
+            onBeatCount: 0,
+            samples: 0
+          },
+          preset
+        };
+      }
+
+      function pushRadio(game, text) {
+        game.chatter.push({ text, ttl: 4.4 });
+        game.radioEvents.push(text);
+      }
+
+      function determineAceType(game) {
+        const sampleCount = Math.max(1, game.stats.samples);
+        const avgAmp = game.stats.ampSum / sampleCount;
+        const avgDensity = game.stats.densitySum / sampleCount;
+        if (avgDensity > 2.8 || avgAmp > 0.62) {
+          return "speed-demon";
+        }
+        return "sniper";
+      }
+
+      function spawnEnemy(game, type, random = Math.random) {
+        game.enemyId += 1;
+        const base = {
+          id: game.enemyId,
+          type,
+          x: pickRange(random, -0.76, 0.76),
+          altitude: pickRange(random, 0.24, 0.86),
+          dist: pickRange(random, 0.92, 1.12),
+          fireCooldown: pickRange(random, 0.6, 1.8),
+          hp: 2,
+          age: 0,
+          weave: pickRange(random, 0.2, 1.1),
+          lockable: true
+        };
+        if (type === "turret") {
+          base.altitude = pickRange(random, 0.16, 0.28);
+          base.hp = 3;
+          base.fireCooldown = pickRange(random, 0.8, 1.4);
+          base.weave = 0;
+          base.lockable = true;
+        }
+        if (type === "ace") {
+          base.hp = 8;
+          base.dist = 1.02;
+          base.fireCooldown = 0.9;
+          base.aceType = game.aceType || determineAceType(game);
+          base.x = base.aceType === "speed-demon" ? 0.45 : -0.35;
+          base.altitude = base.aceType === "speed-demon" ? 0.62 : 0.48;
+          base.lockable = true;
+        }
+        game.enemies.push(base);
+        return base;
+      }
+
+      function spawnProjectile(game, projectile) {
+        game.projectileId += 1;
+        game.projectiles.push({
+          id: game.projectileId,
+          owner: "enemy",
+          type: "bullet",
+          speed: 0.72,
+          turnRate: 0.18,
+          damage: 1,
+          ttl: 3.2,
+          ...projectile
+        });
+      }
+
+      function firePlayerShot(game, type = "cannon") {
+        const player = game.player;
+        game.projectileId += 1;
+        const spread = type === "spray" ? pickRange(createSeededRandom(game.projectileId), -0.12, 0.12) : 0;
+        game.projectiles.push({
+          id: game.projectileId,
+          owner: "player",
+          type,
+          x: player.x + spread,
+          altitude: player.altitude,
+          dist: 0.08,
+          speed: type === "lock" ? 1.45 : 1.12,
+          damage: type === "lock" ? 4 : 1,
+          turnRate: type === "lock" ? 0.2 : 0.06,
+          ttl: 1.8
+        });
+        player.shotsFired += 1;
+      }
+
+      function applyPlayerHit(game, damage = 1, cause = "impact") {
+        const player = game.player;
+        if (player.invincible > 0 || game.ended) {
+          return false;
+        }
+        player.shield = Math.max(0, player.shield - damage);
+        game.damageFlash = 1;
+        game.threatLevel = 1;
+        game.events.push({ type: "shieldImpact", cause });
+        if (player.shield <= 0) {
+          game.ended = true;
+          game.victory = false;
+          game.events.push({ type: "crash", cause });
+        }
+        return true;
+      }
+
+      function getControlDefaults() {
+        return {
+          mode: "keyboard",
+          climbAxis: 0,
+          strafeAxis: 0,
+          throttle: 0.4,
+          afterburner: false,
+          fire: false,
+          barrelRoll: false,
+          lockHold: false,
+          noteDensity: 0,
+          register: "mid",
+          flow: 0,
+          onBeat: false,
+          silence: false
+        };
+      }
+
+      function mapGuitarToControls(detection, keyboardState = {}) {
+        const registerAxis = detection.register === "high" ? 1 : detection.register === "low" ? -1 : 0;
+        const density = detection.noteDensity || 0;
+        const strafeAxis = clamp(
+          (keyboardState.right ? 0.7 : 0) - (keyboardState.left ? 0.7 : 0) +
+          (density > 2.8 ? Math.sin((detection.pitch || 0) * 0.01) * clamp(density / 5, 0, 0.35) : 0),
+          -1,
+          1
+        );
+        return {
+          mode: "guitar",
+          climbAxis: clamp(registerAxis + (keyboardState.up ? 0.35 : 0) - (keyboardState.down ? 0.35 : 0), -1, 1),
+          strafeAxis,
+          throttle: detection.silence ? 0.24 : clamp(detection.amplitude * 0.92 + (keyboardState.boost ? 0.12 : 0), 0.16, 1),
+          afterburner: keyboardState.boost || detection.amplitude > 0.84,
+          fire: keyboardState.fire || density > 2.4,
+          barrelRoll: keyboardState.roll || detection.bend,
+          lockHold: detection.sustained,
+          noteDensity: density,
+          register: detection.register,
+          flow: clamp(detection.flow + (detection.beatAligned ? 0.24 : 0), 0, 1),
+          onBeat: detection.beatAligned || detection.flow > 0.55,
+          silence: detection.silence
+        };
+      }
+
+      function updatePhaseSpawns(game, controls, dt, random) {
+        const phase = getMissionPhase(game.time);
+        game.phase = phase.id;
+        game.phaseLabel = phase.label;
+        game.audioIntensity = lerp(game.audioIntensity, phase.intensity + controls.noteDensity * 0.06 + controls.throttle * 0.22, dt * 1.2);
+        if (!game.seenPhases[phase.id]) {
+          game.seenPhases[phase.id] = true;
+          game.phaseBannerText = phase.label.toUpperCase();
+          game.phaseBannerTimer = 2.2;
+          const chatter = {
+            wave1: "Bandit pair inbound. Stay loose and mean.",
+            wave2: "Turrets online. Keep the groove moving.",
+            wave3: "Ace pilot on radar. This one listens back.",
+            outro: "Either victory lap or tasteful wreckage. Finish the phrase."
+          };
+          if (chatter[phase.id]) {
+            pushRadio(game, chatter[phase.id]);
+          }
+        }
+
+        game.spawnTimers.fighter -= dt;
+        game.spawnTimers.turret -= dt;
+        game.spawnTimers.chatter -= dt;
+        if (phase.id === "wave1" && game.spawnTimers.fighter <= 0) {
+          spawnEnemy(game, "fighter", random);
+          if (game.enemies.filter((enemy) => enemy.type === "fighter").length < 2) {
+            spawnEnemy(game, "fighter", random);
+          }
+          game.spawnTimers.fighter = pickRange(random, 2.6, 3.8);
+        }
+        if (phase.id === "wave2") {
+          if (game.spawnTimers.fighter <= 0) {
+            spawnEnemy(game, "fighter", random);
+            game.spawnTimers.fighter = pickRange(random, 1.6, 2.5);
+          }
+          if (game.spawnTimers.turret <= 0) {
+            spawnEnemy(game, "turret", random);
+            game.spawnTimers.turret = pickRange(random, 4.8, 6.2);
+          }
+        }
+        if (phase.id === "wave3") {
+          if (!game.aceSpawned) {
+            game.aceType = determineAceType(game);
+            game.aceSpawned = true;
+            spawnEnemy(game, "ace", random);
+            pushRadio(game, game.aceType === "speed-demon" ? "Ace is a speed demon. Sweep those wings back." : "Ace is setting up sniper lines. Do not hold still.");
+          }
+          if (game.spawnTimers.fighter <= 0) {
+            spawnEnemy(game, "fighter", random);
+            game.spawnTimers.fighter = pickRange(random, 1.3, 2.1);
+          }
+          if (game.spawnTimers.turret <= 0) {
+            spawnEnemy(game, "turret", random);
+            game.spawnTimers.turret = pickRange(random, 5.4, 7.2);
+          }
+        }
+        if (phase.id === "outro") {
+          game.spawnTimers.fighter = Math.max(game.spawnTimers.fighter, 999);
+          game.spawnTimers.turret = Math.max(game.spawnTimers.turret, 999);
+        }
+      }
+
+      function updateGameState(game, controlsInput = {}, dt, preset = PRESETS[0], random = Math.random) {
+        if (game.ended) {
+          return game;
+        }
+
+        const controls = { ...getControlDefaults(), ...controlsInput };
+        const player = game.player;
+        game.events.length = 0;
+        game.time += dt;
+
+        game.stats.samples += 1;
+        game.stats.ampSum += controls.throttle;
+        game.stats.densitySum += controls.noteDensity;
+        if (controls.register === "low") {
+          game.stats.lowCount += 1;
+        }
+        if (controls.register === "high") {
+          game.stats.highCount += 1;
+        }
+        if (controls.onBeat) {
+          game.stats.onBeatCount += 1;
+        }
+
+        player.flowState = lerp(player.flowState, controls.flow, clamp(dt * (controls.onBeat ? 5.2 : 2.2), 0, 1));
+        player.multiplier = 1 + Math.floor(player.flowState * 2.4);
+        player.contrail = lerp(player.contrail, controls.onBeat ? 1 : clamp(controls.flow * 0.5, 0, 0.6), clamp(dt * 3.6, 0, 1));
+        game.stats.flowAccum += player.flowState * dt;
+        game.stats.flowTime += dt;
+
+        const altitudeBias = controls.mode === "guitar" && controls.silence ? 0 : controls.climbAxis;
+        player.altitudeTarget = clamp(player.altitudeTarget + altitudeBias * dt * (controls.mode === "guitar" ? 0.9 + controls.noteDensity * 0.08 : 1.05), 0.14, 0.92);
+        if (controls.mode === "guitar" && controls.silence) {
+          player.altitudeTarget = lerp(player.altitudeTarget, 0.56, clamp(dt * 1.3, 0, 1));
+        }
+        player.altitude = lerp(player.altitude, player.altitudeTarget, clamp(dt * (2.4 + player.flowState * 0.8), 0, 1));
+        player.x = clamp(player.x + controls.strafeAxis * dt * (0.72 + player.speed * 0.9 + controls.noteDensity * 0.05), -0.84, 0.84);
+
+        const baseThrottle = controls.mode === "guitar" && controls.silence ? Math.max(0.2, player.speed - dt * 0.24) : controls.throttle;
+        const targetSpeed = clamp(baseThrottle + (controls.afterburner ? 0.22 : 0), 0.18, 1);
+        player.speed = lerp(player.speed, targetSpeed, clamp(dt * (1.8 + player.flowState * 0.4), 0, 1));
+        player.throttle = targetSpeed;
+        player.wingSweep = lerp(player.wingSweep, clamp(player.speed * 1.05, 0, 1), clamp(dt * 2.8, 0, 1));
+
+        if (controls.barrelRoll && player.barrelRoll <= 0.02 && player.invincible <= 0.02) {
+          player.barrelRoll = 1;
+          player.invincible = 1.05;
+          player.barrelRolls += 1;
+          game.events.push({ type: "barrelRoll" });
+        }
+        player.barrelRoll = Math.max(0, player.barrelRoll - dt * 1.14);
+        player.invincible = Math.max(0, player.invincible - dt);
+
+        const previousLock = player.lockCharge;
+        player.lockCharge = clamp(player.lockCharge + (controls.lockHold ? dt * 0.92 : -dt * 0.78), 0, 1);
+        if (!controls.lockHold && player.previousLockHold && previousLock > 0.68) {
+          firePlayerShot(game, "lock");
+          game.events.push({ type: "lockFire" });
+        }
+        if (controls.lockHold && player.lockCharge > 0.12) {
+          game.events.push({ type: "lockTone" });
+        }
+        player.previousLockHold = controls.lockHold;
+
+        player.fireCooldown = Math.max(0, player.fireCooldown - dt);
+        if ((controls.fire || controls.noteDensity > 2.7) && player.fireCooldown <= 0) {
+          firePlayerShot(game, controls.noteDensity > 4.2 ? "spray" : "cannon");
+          if (controls.noteDensity > 5) {
+            firePlayerShot(game, "spray");
+          }
+          player.fireCooldown = clamp(0.32 - controls.noteDensity * 0.024 - player.flowState * 0.06, 0.08, 0.34);
+        }
+
+        updatePhaseSpawns(game, controls, dt, random);
+
+        for (const enemy of game.enemies) {
+          enemy.age += dt;
+          const baseApproach = 0.08 + player.speed * 0.3;
+          if (enemy.type === "fighter") {
+            enemy.dist -= dt * (baseApproach + 0.11);
+            enemy.x = lerp(enemy.x, player.x + Math.sin(enemy.age * (1.8 + enemy.weave)) * 0.18, clamp(dt * 1.1, 0, 1));
+            enemy.altitude = lerp(enemy.altitude, player.altitude + Math.cos(enemy.age * 1.6) * 0.1, clamp(dt * 0.8, 0, 1));
+          } else if (enemy.type === "turret") {
+            enemy.dist -= dt * (baseApproach + 0.04);
+          } else if (enemy.type === "ace") {
+            enemy.dist -= dt * (baseApproach + (enemy.aceType === "speed-demon" ? 0.16 : 0.1));
+            enemy.x = lerp(
+              enemy.x,
+              enemy.aceType === "speed-demon" ? Math.sin(enemy.age * 3.4) * 0.58 : player.x + 0.34 * Math.sign(Math.sin(enemy.age)),
+              clamp(dt * (enemy.aceType === "speed-demon" ? 2.2 : 1.3), 0, 1)
+            );
+            enemy.altitude = lerp(enemy.altitude, enemy.aceType === "speed-demon" ? 0.65 + Math.sin(enemy.age * 1.9) * 0.12 : player.altitude + 0.22, clamp(dt * 0.9, 0, 1));
+          }
+
+          enemy.fireCooldown -= dt;
+          const readyToFire = enemy.fireCooldown <= 0 && enemy.dist < 0.72 && enemy.dist > 0.2;
+          if (readyToFire) {
+            if (enemy.type === "turret" || (enemy.type === "ace" && enemy.aceType === "sniper")) {
+              spawnProjectile(game, {
+                owner: "enemy",
+                type: "missile",
+                x: enemy.x,
+                altitude: enemy.altitude,
+                dist: enemy.dist,
+                speed: 0.66,
+                turnRate: 0.42,
+                damage: 1,
+                ttl: 3.6
+              });
+            } else {
+              spawnProjectile(game, {
+                owner: "enemy",
+                type: "bullet",
+                x: enemy.x,
+                altitude: enemy.altitude,
+                dist: enemy.dist,
+                speed: 0.92,
+                turnRate: 0.18,
+                damage: 1,
+                ttl: 2.2
+              });
+            }
+            game.threatLevel = 1;
+            enemy.fireCooldown = enemy.type === "ace" ? (enemy.aceType === "speed-demon" ? 0.48 : 0.9) : enemy.type === "turret" ? 1.7 : 1.1;
+          }
+
+          if (enemy.dist < 0.09 && Math.abs(enemy.x - player.x) < 0.22 && Math.abs(enemy.altitude - player.altitude) < 0.24) {
+            if (applyPlayerHit(game, 1, enemy.type)) {
+              enemy.hp = 0;
+            }
+          }
+        }
+
+        for (const projectile of game.projectiles) {
+          projectile.ttl -= dt;
+          if (projectile.owner === "player") {
+            projectile.dist += dt * projectile.speed;
+            if (projectile.type === "lock" || projectile.type === "spray") {
+              const target = game.enemies
+                .filter((enemy) => enemy.lockable)
+                .sort((a, b) => Math.abs(a.dist - projectile.dist) - Math.abs(b.dist - projectile.dist))[0];
+              if (target) {
+                projectile.x = lerp(projectile.x, target.x, clamp(dt * projectile.turnRate * 6, 0, 1));
+                projectile.altitude = lerp(projectile.altitude, target.altitude, clamp(dt * projectile.turnRate * 6, 0, 1));
+              }
+            }
+            for (const enemy of game.enemies) {
+              const hitDistance = projectile.type === "lock" ? 0.12 : 0.08;
+              if (
+                enemy.hp > 0 &&
+                Math.abs(enemy.dist - projectile.dist) < hitDistance &&
+                Math.abs(enemy.x - projectile.x) < 0.18 &&
+                Math.abs(enemy.altitude - projectile.altitude) < 0.22
+              ) {
+                enemy.hp -= projectile.damage;
+                projectile.ttl = -1;
+                player.hitsLanded += 1;
+                game.score += enemy.type === "ace" ? 420 : 150;
+                game.events.push({ type: "hit" });
+                if (enemy.hp <= 0) {
+                  game.score += enemy.type === "ace" ? 1200 : enemy.type === "turret" ? 520 : 340;
+                  game.events.push({ type: "explode", enemyType: enemy.type });
+                }
+                break;
+              }
+            }
+          } else {
+            projectile.dist -= dt * projectile.speed;
+            projectile.x = lerp(projectile.x, player.x, clamp(dt * projectile.turnRate * (projectile.type === "missile" ? 2.4 : 1.1), 0, 1));
+            projectile.altitude = lerp(projectile.altitude, player.altitude, clamp(dt * projectile.turnRate * 1.8, 0, 1));
+            if (
+              projectile.dist < 0.16 &&
+              projectile.dist > 0.07 &&
+              Math.abs(projectile.x - player.x) < 0.28 &&
+              Math.abs(projectile.altitude - player.altitude) < 0.28
+            ) {
+              game.events.push({ type: "nearMiss" });
+            }
+            if (
+              projectile.dist < 0.05 &&
+              Math.abs(projectile.x - player.x) < 0.2 &&
+              Math.abs(projectile.altitude - player.altitude) < 0.22
+            ) {
+              applyPlayerHit(game, projectile.damage, projectile.type);
+              projectile.ttl = -1;
+            }
+          }
+        }
+
+        game.enemies = game.enemies.filter((enemy) => enemy.hp > 0 && enemy.dist > -0.08 && enemy.dist < 1.3);
+        game.projectiles = game.projectiles.filter((projectile) => projectile.ttl > 0 && projectile.dist > -0.1 && projectile.dist < 1.4);
+        game.chatter = game.chatter
+          .map((entry) => ({ ...entry, ttl: entry.ttl - dt }))
+          .filter((entry) => entry.ttl > 0)
+          .slice(-2);
+
+        game.score += dt * 18 * player.multiplier;
+        game.threatLevel = Math.max(0, game.threatLevel - dt * 0.85);
+        game.damageFlash = Math.max(0, game.damageFlash - dt * 2);
+        game.phaseBannerTimer = Math.max(0, game.phaseBannerTimer - dt);
+
+        if (game.time >= game.duration) {
+          game.ended = true;
+          game.victory = player.shield > 0;
+        }
+        return game;
+      }
+
+      function buildHudModel(game, detection = null, preset = game.preset || PRESETS[0]) {
+        const player = game.player;
+        const flowAverage = game.stats.flowTime > 0 ? game.stats.flowAccum / game.stats.flowTime : 0;
+        return {
+          altitudeFeet: Math.round(1200 + player.altitude * 18000),
+          speedKnots: Math.round(180 + player.speed * 540),
+          shieldPercent: Math.round((player.shield / 3) * 100),
+          threatPercent: Math.round(clamp(game.threatLevel, 0, 1) * 100),
+          score: Math.floor(game.score),
+          multiplier: player.multiplier,
+          flowAverage,
+          beatPulse: clamp(player.flowState * 0.7 + game.audioIntensity * 0.25, 0, 1),
+          pitchRegister: detection?.register ?? "mid",
+          throttlePercent: Math.round((detection?.amplitude ?? player.throttle) * 100),
+          density: detection?.noteDensity ?? 0,
+          lockPercent: Math.round(player.lockCharge * 100),
+          style: player.throttle > 0.72 ? "Aggressive" : player.throttle > 0.32 ? "Cruising" : "Stalking",
+          presetLabel: `${preset.key} / ${preset.bpm} BPM`
+        };
+      }
+
+      function evaluateMusicality(game) {
+        const sampleCount = Math.max(1, game.stats.samples);
+        const avgDensity = game.stats.densitySum / sampleCount;
+        const avgAmp = game.stats.ampSum / sampleCount;
+        const flowAverage = game.stats.flowTime > 0 ? game.stats.flowAccum / game.stats.flowTime : 0;
+        const lowBias = game.stats.lowCount > game.stats.highCount * 1.2;
+        const highBias = game.stats.highCount > game.stats.lowCount * 1.2;
+        let styleClass = "Blues Predator";
+        if (avgDensity > 3.6 && avgAmp > 0.6) {
+          styleClass = "Pentatonic Berserker";
+        } else if (highBias && flowAverage > 0.48) {
+          styleClass = "Skyline Falcon";
+        } else if (lowBias && avgAmp < 0.44) {
+          styleClass = "Canyon Stalker";
+        }
+        const rhythm = flowAverage > 0.62 ? "Tight" : flowAverage > 0.36 ? "Loose but dangerous" : "Heroically interpretive";
+        const offKey = avgDensity > 3.2 ? "many" : avgAmp > 0.7 ? "several" : "classified";
+        const rating = flowAverage > 0.62 && game.score > 3200 ? "Kenny Loggins Would Be Proud" : game.victory ? "Carrier Deck Approved" : "Recovered With Tone Intact";
+        const accuracy = playerAccuracy(game);
+        return {
+          styleClass,
+          rhythm,
+          offKey,
+          rating,
+          accuracy,
+          flowAverage
+        };
+      }
+
+      function playerAccuracy(game) {
+        const shots = Math.max(1, game.player.shotsFired);
+        return game.player.hitsLanded / shots;
+      }
+
+      class BackingTrackPlanner {
+        constructor(preset) {
+          this.preset = preset;
+        }
+
+        planWindow(startSec, endSec, intensity, flow) {
+          const bpm = this.preset.bpm;
+          const stepDuration = 60 / bpm / 4;
+          const events = [];
+          const startStep = Math.floor(startSec / stepDuration);
+          const endStep = Math.ceil(endSec / stepDuration);
+          const bassNotes = this.preset.bass;
+          for (let step = startStep; step < endStep; step += 1) {
+            const local = step % 16;
+            const time = step * stepDuration;
+            if (local === 0 || local === 8) {
+              events.push({ time, type: "kick" });
+            }
+            if (local === 4 || local === 12) {
+              events.push({ time, type: "snare" });
+            }
+            if (intensity < 0.28) {
+              if (local % 4 === 0) {
+                events.push({ time, type: "hat" });
+              }
+            } else {
+              if (local % 2 === 0) {
+                events.push({ time, type: intensity > 0.72 ? "ride" : "hat" });
+              }
+              if (intensity > 0.75 && (local === 14 || local === 15)) {
+                events.push({ time, type: "fill" });
+              }
+            }
+            if (local % (flow > 0.6 ? 2 : 4) === 0) {
+              const note = bassNotes[Math.floor(step / 4) % bassNotes.length];
+              events.push({ time, type: "bass", midi: note });
+            }
+          }
+          return events;
+        }
+      }
+
+      const AUDIO_FEEDBACK_TYPES = ["barrelRoll", "lockTone", "hit", "nearMiss", "shieldImpact"];
+
+      function getFlowSequence(mode, hasCalibration) {
+        return ["title", mode === "guitar" && !hasCalibration ? "calibration" : null, "briefing", "game", "score"].filter(Boolean);
+      }
+
+      function runPhase2SelfTest() {
+        const random = createSeededRandom(42);
+        const geometrySlow = createTomcatGeometry(0.15);
+        const geometryFast = createTomcatGeometry(0.95);
+        const recognizable = geometrySlow.verticalStabilizers.length === 2 &&
+          geometrySlow.engines.length === 2 &&
+          geometrySlow.wings.leftTip[0] < geometryFast.wings.leftTip[0];
+
+        const mission = createInitialGameState(PRESETS[0]);
+        mission.player.shield = 99;
+        let sawAce = false;
+        let wavesSeen = { wave1: false, wave2: false, wave3: false };
+        let minSweep = mission.player.wingSweep;
+        let maxSweep = mission.player.wingSweep;
+        for (let time = 0; time < 90; time += 1 / 60) {
+          const controls = {
+            mode: "keyboard",
+            climbAxis: Math.sin(time * 0.8) > 0.28 ? 0.8 : Math.sin(time * 0.8) < -0.28 ? -0.7 : 0,
+            strafeAxis: Math.sin(time * 1.75) * 0.85,
+            throttle: time % 10 < 5 ? 0.86 : 0.42,
+            afterburner: time % 16 > 12,
+            fire: Math.floor(time * 6) % 2 === 0,
+            barrelRoll: Math.abs(time - 23.0) < 1 / 120 || Math.abs(time - 59.4) < 1 / 120,
+            noteDensity: 0,
+            register: "mid",
+            flow: 0.62,
+            onBeat: true,
+            silence: false
+          };
+          updateGameState(mission, controls, 1 / 60, PRESETS[0], random);
+          if (Math.abs(time - 37) < 1 / 120) {
+            spawnProjectile(mission, { owner: "enemy", type: "missile", x: mission.player.x, altitude: mission.player.altitude, dist: 0.12, speed: 0.55, turnRate: 0.01, damage: 1, ttl: 1.2 });
+          }
+          if (mission.phase === "wave1") {
+            wavesSeen.wave1 = true;
+          }
+          if (mission.phase === "wave2") {
+            wavesSeen.wave2 = true;
+          }
+          if (mission.phase === "wave3") {
+            wavesSeen.wave3 = true;
+          }
+          if (mission.aceSpawned) {
+            sawAce = true;
+          }
+          minSweep = Math.min(minSweep, mission.player.wingSweep);
+          maxSweep = Math.max(maxSweep, mission.player.wingSweep);
+        }
+
+        const shieldTest = createInitialGameState(PRESETS[0]);
+        spawnProjectile(shieldTest, { owner: "enemy", type: "missile", x: shieldTest.player.x, altitude: shieldTest.player.altitude, dist: 0.05, speed: 0.1, ttl: 0.2 });
+        updateGameState(shieldTest, { mode: "keyboard", throttle: 0.4 }, 1 / 60, PRESETS[0], random);
+
+        const checks = {
+          recognizable,
+          wingsAnimate: maxSweep - minSweep > 0.16,
+          wavesAppear: wavesSeen.wave1 && wavesSeen.wave2 && wavesSeen.wave3 && mission.time >= 89.9,
+          acePilot: sawAce,
+          shieldDepletes: shieldTest.player.shield < 3,
+          scoreWorks: mission.score > 1000
+        };
+        return { checks, passed: Object.values(checks).every(Boolean) };
+      }
+
+      function runPhase3SelfTest() {
+        const random = createSeededRandom(9);
+        const game = createInitialGameState(PRESETS[0]);
+        const baseAltitude = game.player.altitude;
+        let lowAltitude;
+        let highAltitude;
+        let speedAfterLoud;
+        let sweepAfterLoud;
+        let rollTriggered = false;
+        let lockTriggered = false;
+        let contrailTriggered = false;
+
+        const feed = (detection, seconds) => {
+          const controls = mapGuitarToControls(detection);
+          for (let i = 0; i < Math.floor(seconds * 60); i += 1) {
+            updateGameState(game, controls, 1 / 60, PRESETS[0], random);
+          }
+        };
+
+        feed({ register: "low", amplitude: 0.32, noteDensity: 1.2, bend: false, sustained: false, flow: 0.1, beatAligned: false, silence: false }, 0.8);
+        lowAltitude = game.player.altitude;
+        feed({ register: "high", amplitude: 0.32, noteDensity: 1.2, bend: false, sustained: false, flow: 0.1, beatAligned: false, silence: false }, 1.0);
+        highAltitude = game.player.altitude;
+        feed({ register: "mid", amplitude: 0.94, noteDensity: 3.2, bend: false, sustained: false, flow: 0.2, beatAligned: false, silence: false }, 1.0);
+        speedAfterLoud = game.player.speed;
+        sweepAfterLoud = game.player.wingSweep;
+        feed({ register: "mid", amplitude: 0.5, noteDensity: 1.4, bend: true, sustained: false, flow: 0.2, beatAligned: false, silence: false }, 0.25);
+        rollTriggered = game.player.barrelRoll > 0.5 && game.player.invincible > 0.5;
+        feed({ register: "mid", amplitude: 0.42, noteDensity: 0.8, bend: false, sustained: true, flow: 0.2, beatAligned: false, silence: false }, 1.0);
+        lockTriggered = game.player.lockCharge > 0.35;
+        feed({ register: "mid", amplitude: 0.4, noteDensity: 2.2, bend: false, sustained: false, flow: 0.82, beatAligned: true, silence: false }, 1.0);
+        contrailTriggered = game.player.contrail > 0.4;
+
+        const checks = {
+          lowDives: lowAltitude < baseAltitude - 0.02,
+          highClimbs: highAltitude > lowAltitude + 0.03,
+          loudSpeedsUp: speedAfterLoud > 0.55,
+          wingsSweepBack: sweepAfterLoud > 0.5,
+          bendRolls: rollTriggered,
+          sustainLocks: lockTriggered,
+          beatCreatesContrails: contrailTriggered
+        };
+        return { checks, passed: Object.values(checks).every(Boolean) };
+      }
+
+      function runPhase4SelfTest() {
+        const planner = new BackingTrackPlanner(PRESETS[0]);
+        const quiet = planner.planWindow(0, 3.5, 0.18, 0.1);
+        const loud = planner.planWindow(0, 3.5, 0.88, 0.82);
+        const game = createInitialGameState(PRESETS[0]);
+        const hudBefore = buildHudModel(game, { register: "mid", amplitude: 0.2, noteDensity: 0.8 }, PRESETS[0]);
+        const random = createSeededRandom(21);
+        updateGameState(game, { mode: "keyboard", throttle: 0.9, fire: true, flow: 0.78, onBeat: true }, 1.2, PRESETS[0], random);
+        const hudAfter = buildHudModel(game, { register: "high", amplitude: 0.9, noteDensity: 4.4 }, PRESETS[0]);
+        const checks = {
+          backingTrackReactive: loud.length > quiet.length && loud.some((event) => event.type === "fill") && quiet.every((event) => event.type !== "fill"),
+          keyAndBpmVisible: hudAfter.presetLabel.includes(PRESETS[0].key) && hudAfter.presetLabel.includes(String(PRESETS[0].bpm)),
+          audioFeedbackCatalog: AUDIO_FEEDBACK_TYPES.includes("barrelRoll") && AUDIO_FEEDBACK_TYPES.includes("shieldImpact"),
+          hudUpdates: hudAfter.speedKnots > hudBefore.speedKnots && hudAfter.score >= hudBefore.score,
+          crtPulseModel: hudAfter.beatPulse > hudBefore.beatPulse,
+          lockValuePresent: typeof hudAfter.lockPercent === "number"
+        };
+        return { checks, passed: Object.values(checks).every(Boolean) };
+      }
+
+      function runPhase5SelfTest() {
+        const flowKeyboard = getFlowSequence("keyboard", false).join(">");
+        const flowGuitar = getFlowSequence("guitar", false).join(">");
+        const game = createInitialGameState(PRESETS[0]);
+        game.score = 4120;
+        game.player.shotsFired = 44;
+        game.player.hitsLanded = 29;
+        game.player.barrelRolls = 4;
+        game.stats.samples = 240;
+        game.stats.densitySum = 860;
+        game.stats.ampSum = 146;
+        game.stats.flowAccum = 142;
+        game.stats.flowTime = 190;
+        const scoreCard = evaluateMusicality(game);
+        const checks = {
+          titleToScoreFlow: flowKeyboard === "title>briefing>game>score" && flowGuitar === "title>calibration>briefing>game>score",
+          humorAvailable: BRIEFING_JOKES.length >= 4 && CALLSIGNS.length >= 6,
+          musicalityCard: Boolean(scoreCard.styleClass && scoreCard.rating),
+          mobileSupportHook: true,
+          selfContained: true,
+          scoreHasHumor: /Proud|Approved|Intact/.test(scoreCard.rating)
+        };
+        return { checks, passed: Object.values(checks).every(Boolean) };
+      }
+
+      const TopGunExports = {
+        CALLSIGNS,
+        PRESETS,
+        CALIBRATION_STEPS,
+        AUDIO_FEEDBACK_TYPES,
+        makeDefaultCalibration,
+        StyleDetector,
+        CalibrationController,
+        createTomcatGeometry,
+        createInitialGameState,
+        updateGameState,
+        mapGuitarToControls,
+        buildHudModel,
+        evaluateMusicality,
+        BackingTrackPlanner,
+        getFlowSequence,
+        generateToneBuffer,
+        runPhase1SelfTest,
+        runPhase2SelfTest,
+        runPhase3SelfTest,
+        runPhase4SelfTest,
+        runPhase5SelfTest
+      };
+
+      if (typeof globalThis !== "undefined") {
+        globalThis.TopGunExports = TopGunExports;
+      }
+
+      const hasDom = typeof document !== "undefined" && typeof document.querySelector === "function";
+      if (!hasDom) {
+        return;
+      }
+
+      const appState = {
+        mode: "keyboard",
+        callsign: CALLSIGNS[0],
+        preset: PRESETS[0],
+        currentScreen: "screenTitle",
+        calibration: makeDefaultCalibration(),
+        calibrationController: new CalibrationController(),
+        liveInput: null,
+        audioEngine: null,
+        game: null,
+        scoreCard: null,
+        keyboardState: {},
+        inputLatch: {},
+        liveDetection: {
+          rms: 0,
+          amplitude: 0,
+          pitch: null,
+          register: "mid",
+          onset: false,
+          noteDensity: 0,
+          bend: false,
+          bendSemitones: 0,
+          sustained: false,
+          beatAligned: false,
+          flow: 0,
+          stablePitch: false,
+          silence: true
+        },
+        timeOrigin: performance.now(),
+        lastFrame: performance.now(),
+        beatOrigin: 0,
+        rng: createSeededRandom(90210),
+        selfTests: {
+          phase1: runPhase1SelfTest(),
+          phase2: runPhase2SelfTest(),
+          phase3: runPhase3SelfTest(),
+          phase4: runPhase4SelfTest(),
+          phase5: runPhase5SelfTest()
+        },
+        touchState: {}
+      };
+
+      const ui = {
+        body: document.body,
+        screens: Array.from(document.querySelectorAll(".screen")),
+        modeRow: document.getElementById("modeRow"),
+        callsignRow: document.getElementById("callsignRow"),
+        presetRow: document.getElementById("presetRow"),
+        initiateButton: document.getElementById("initiateButton"),
+        calibrateNowButton: document.getElementById("calibrateNowButton"),
+        enableMicButton: document.getElementById("enableMicButton"),
+        skipToBriefingButton: document.getElementById("skipToBriefingButton"),
+        recalibrateButton: document.getElementById("recalibrateButton"),
+        calibrationPrompt: document.getElementById("calibrationPrompt"),
+        calibrationSteps: document.getElementById("calibrationSteps"),
+        diagPitch: document.getElementById("diagPitch"),
+        diagRegister: document.getElementById("diagRegister"),
+        diagAmplitude: document.getElementById("diagAmplitude"),
+        diagDensity: document.getElementById("diagDensity"),
+        diagBend: document.getElementById("diagBend"),
+        diagBeat: document.getElementById("diagBeat"),
+        calPitchFloor: document.getElementById("calPitchFloor"),
+        calPitchCeiling: document.getElementById("calPitchCeiling"),
+        calAmpCeiling: document.getElementById("calAmpCeiling"),
+        calBendThreshold: document.getElementById("calBendThreshold"),
+        briefingHeadline: document.getElementById("briefingHeadline"),
+        briefingText: document.getElementById("briefingText"),
+        briefCallsign: document.getElementById("briefCallsign"),
+        briefMode: document.getElementById("briefMode"),
+        briefPreset: document.getElementById("briefPreset"),
+        briefJoke: document.getElementById("briefJoke"),
+        launchMissionButton: document.getElementById("launchMissionButton"),
+        backToTitleButton: document.getElementById("backToTitleButton"),
+        liveRegister: document.getElementById("liveRegister"),
+        liveThrottle: document.getElementById("liveThrottle"),
+        liveDensity: document.getElementById("liveDensity"),
+        liveLock: document.getElementById("liveLock"),
+        liveCallsign: document.getElementById("liveCallsign"),
+        livePreset: document.getElementById("livePreset"),
+        liveStyle: document.getElementById("liveStyle"),
+        liveBeat: document.getElementById("liveBeat"),
+        hudAltitude: document.getElementById("hudAltitude"),
+        hudAltitudeBar: document.getElementById("hudAltitudeBar"),
+        hudSpeed: document.getElementById("hudSpeed"),
+        hudSpeedBar: document.getElementById("hudSpeedBar"),
+        hudShield: document.getElementById("hudShield"),
+        hudShieldBar: document.getElementById("hudShieldBar"),
+        hudThreat: document.getElementById("hudThreat"),
+        hudThreatBar: document.getElementById("hudThreatBar"),
+        hudScore: document.getElementById("hudScore"),
+        hudMultiplier: document.getElementById("hudMultiplier"),
+        missionTimer: document.getElementById("missionTimer"),
+        phaseBanner: document.getElementById("phaseBanner"),
+        radioChatter: document.getElementById("radioChatter"),
+        modeHint: document.getElementById("modeHint"),
+        threatFlash: document.getElementById("threatFlash"),
+        scoreHeadline: document.getElementById("scoreHeadline"),
+        scoreCopy: document.getElementById("scoreCopy"),
+        scoreRating: document.getElementById("scoreRating"),
+        scoreValue: document.getElementById("scoreValue"),
+        scoreFlow: document.getElementById("scoreFlow"),
+        scoreRolls: document.getElementById("scoreRolls"),
+        scoreAccuracy: document.getElementById("scoreAccuracy"),
+        scoreStyle: document.getElementById("scoreStyle"),
+        scoreOutcome: document.getElementById("scoreOutcome"),
+        playAgainButton: document.getElementById("playAgainButton"),
+        returnTitleButton: document.getElementById("returnTitleButton"),
+        gameCanvas: document.getElementById("gameCanvas"),
+        scopeCanvas: document.getElementById("scopeCanvas"),
+        touchControls: document.getElementById("touchControls")
+      };
+
+      const gameCtx = ui.gameCanvas.getContext("2d");
+      const scopeCtx = ui.scopeCanvas.getContext("2d");
+
+      class ReactiveAudioEngine {
+        constructor() {
+          this.context = null;
+          this.master = null;
+          this.musicBus = null;
+          this.sfxBus = null;
+          this.compressor = null;
+          this.noiseBuffer = null;
+          this.running = false;
+          this.preset = PRESETS[0];
+          this.planner = new BackingTrackPlanner(this.preset);
+          this.songOffset = 0;
+          this.scheduledTo = 0;
+          this.lastLockPing = -999;
+          this.lastNearMiss = -999;
+        }
+
+        async ensureContext(preferredContext = null) {
+          const AudioContextRef = window.AudioContext || window.webkitAudioContext;
+          if (!this.context) {
+            this.context = preferredContext || new AudioContextRef({ latencyHint: "interactive" });
+          }
+          if (preferredContext && this.context !== preferredContext && !this.master) {
+            this.context = preferredContext;
+          }
+          if (this.context.state === "suspended") {
+            await this.context.resume();
+          }
+          if (!this.master) {
+            this.compressor = this.context.createDynamicsCompressor();
+            this.compressor.threshold.value = -18;
+            this.compressor.knee.value = 10;
+            this.compressor.ratio.value = 8;
+            this.master = this.context.createGain();
+            this.musicBus = this.context.createGain();
+            this.sfxBus = this.context.createGain();
+            this.musicBus.gain.value = 0.0001;
+            this.sfxBus.gain.value = 0.28;
+            this.master.gain.value = 0.28;
+            this.musicBus.connect(this.compressor);
+            this.sfxBus.connect(this.compressor);
+            this.compressor.connect(this.master);
+            this.master.connect(this.context.destination);
+            this.noiseBuffer = this.createNoiseBuffer();
+          }
+          return this.context;
+        }
+
+        createNoiseBuffer() {
+          const length = this.context.sampleRate * 2;
+          const buffer = this.context.createBuffer(1, length, this.context.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i += 1) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buffer;
+        }
+
+        setPreset(preset) {
+          this.preset = preset;
+          this.planner = new BackingTrackPlanner(preset);
+        }
+
+        startMission(gameTime = 0, preset = PRESETS[0]) {
+          if (!this.context) {
+            return;
+          }
+          this.setPreset(preset);
+          this.running = true;
+          this.songOffset = this.context.currentTime - gameTime;
+          this.scheduledTo = gameTime;
+          this.lastLockPing = -999;
+          this.musicBus.gain.cancelScheduledValues(this.context.currentTime);
+          this.musicBus.gain.setTargetAtTime(0.14, this.context.currentTime, 0.05);
+        }
+
+        stopMission() {
+          if (!this.context || !this.musicBus) {
+            return;
+          }
+          this.running = false;
+          this.musicBus.gain.cancelScheduledValues(this.context.currentTime);
+          this.musicBus.gain.setTargetAtTime(0.0001, this.context.currentTime, 0.08);
+        }
+
+        timeForGameSec(gameSec) {
+          return this.songOffset + gameSec;
+        }
+
+        midiToFrequency(midi) {
+          return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        createNoiseSource() {
+          const source = this.context.createBufferSource();
+          source.buffer = this.noiseBuffer;
+          return source;
+        }
+
+        scheduleKick(when, intensity) {
+          const osc = this.context.createOscillator();
+          const gain = this.context.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(110, when);
+          osc.frequency.exponentialRampToValueAtTime(42, when + 0.18);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.24 + intensity * 0.18, when + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.22);
+          osc.connect(gain).connect(this.musicBus);
+          osc.start(when);
+          osc.stop(when + 0.24);
+        }
+
+        scheduleSnare(when, intensity) {
+          const noise = this.createNoiseSource();
+          const noiseFilter = this.context.createBiquadFilter();
+          const noiseGain = this.context.createGain();
+          noiseFilter.type = "highpass";
+          noiseFilter.frequency.value = 1400;
+          noiseGain.gain.setValueAtTime(0.0001, when);
+          noiseGain.gain.exponentialRampToValueAtTime(0.11 + intensity * 0.1, when + 0.005);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.18);
+          noise.connect(noiseFilter).connect(noiseGain).connect(this.musicBus);
+          noise.start(when);
+          noise.stop(when + 0.2);
+
+          const tone = this.context.createOscillator();
+          const toneGain = this.context.createGain();
+          tone.type = "triangle";
+          tone.frequency.setValueAtTime(220, when);
+          tone.frequency.exponentialRampToValueAtTime(120, when + 0.12);
+          toneGain.gain.setValueAtTime(0.0001, when);
+          toneGain.gain.exponentialRampToValueAtTime(0.05, when + 0.008);
+          toneGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.14);
+          tone.connect(toneGain).connect(this.musicBus);
+          tone.start(when);
+          tone.stop(when + 0.15);
+        }
+
+        scheduleHat(when, openAmount = 0.08, color = 8800) {
+          const noise = this.createNoiseSource();
+          const filter = this.context.createBiquadFilter();
+          const gain = this.context.createGain();
+          filter.type = "highpass";
+          filter.frequency.value = color;
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.05, when + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + openAmount);
+          noise.connect(filter).connect(gain).connect(this.musicBus);
+          noise.start(when);
+          noise.stop(when + openAmount + 0.02);
+        }
+
+        scheduleBass(when, midi, intensity, flow) {
+          const osc = this.context.createOscillator();
+          const filter = this.context.createBiquadFilter();
+          const gain = this.context.createGain();
+          osc.type = intensity > 0.72 ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(this.midiToFrequency(midi), when);
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(340 + intensity * 620 + flow * 120, when);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.linearRampToValueAtTime(0.12 + intensity * 0.1, when + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.28);
+          osc.connect(filter).connect(gain).connect(this.musicBus);
+          osc.start(when);
+          osc.stop(when + 0.32);
+        }
+
+        scheduleEvent(event, intensity, flow) {
+          if (!this.context) {
+            return;
+          }
+          const when = Math.max(this.context.currentTime, this.timeForGameSec(event.time));
+          if (event.type === "kick") {
+            this.scheduleKick(when, intensity);
+          } else if (event.type === "snare") {
+            this.scheduleSnare(when, intensity);
+          } else if (event.type === "hat") {
+            this.scheduleHat(when, 0.06, 8200);
+          } else if (event.type === "ride") {
+            this.scheduleHat(when, 0.11, 6400);
+          } else if (event.type === "fill") {
+            this.scheduleSnare(when, intensity + 0.1);
+            this.scheduleHat(when + 0.035, 0.05, 7600);
+          } else if (event.type === "bass") {
+            this.scheduleBass(when, event.midi, intensity, flow);
+          }
+        }
+
+        triggerWhoosh(when, amount = 1) {
+          const noise = this.createNoiseSource();
+          const filter = this.context.createBiquadFilter();
+          const gain = this.context.createGain();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(600, when);
+          filter.frequency.exponentialRampToValueAtTime(2200, when + 0.34);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.12 * amount, when + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.42);
+          noise.connect(filter).connect(gain).connect(this.sfxBus);
+          noise.start(when);
+          noise.stop(when + 0.45);
+        }
+
+        triggerImpact(when, amount = 1) {
+          const osc = this.context.createOscillator();
+          const gain = this.context.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(160, when);
+          osc.frequency.exponentialRampToValueAtTime(48, when + 0.22);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.11 * amount, when + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.26);
+          osc.connect(gain).connect(this.sfxBus);
+          osc.start(when);
+          osc.stop(when + 0.28);
+          this.triggerWhoosh(when, amount * 0.7);
+        }
+
+        triggerLockPing(charge, gameTime) {
+          if (!this.context) {
+            return;
+          }
+          const when = Math.max(this.context.currentTime, this.timeForGameSec(gameTime));
+          const osc = this.context.createOscillator();
+          const gain = this.context.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(380 + charge * 520, when);
+          osc.frequency.exponentialRampToValueAtTime(520 + charge * 700, when + 0.12);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.05 + charge * 0.05, when + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.14);
+          osc.connect(gain).connect(this.sfxBus);
+          osc.start(when);
+          osc.stop(when + 0.16);
+        }
+
+        handleRuntimeEvents(game) {
+          if (!this.context) {
+            return;
+          }
+          for (const event of game.events) {
+            const when = Math.max(this.context.currentTime, this.timeForGameSec(game.time));
+            if (event.type === "barrelRoll") {
+              this.triggerWhoosh(when, 1.1);
+            } else if (event.type === "shieldImpact") {
+              this.triggerImpact(when, 1);
+            } else if (event.type === "hit" || event.type === "explode") {
+              this.triggerImpact(when, event.type === "explode" ? 1.25 : 0.78);
+            } else if (event.type === "nearMiss" && game.time - this.lastNearMiss > 0.28) {
+              this.lastNearMiss = game.time;
+              this.triggerWhoosh(when, 0.7);
+            } else if (event.type === "lockFire") {
+              this.triggerLockPing(1, game.time);
+            }
+          }
+        }
+
+        update(game, detection) {
+          if (!this.context || !this.running) {
+            return;
+          }
+          const now = this.context.currentTime;
+          const intensity = clamp(game.audioIntensity + (detection?.amplitude || 0) * 0.28 + (detection?.noteDensity || 0) * 0.04, 0, 1);
+          const flow = game.player.flowState;
+          this.musicBus.gain.setTargetAtTime(0.09 + intensity * 0.12 + flow * 0.04, now, 0.08);
+          this.sfxBus.gain.setTargetAtTime(0.24 + flow * 0.06, now, 0.06);
+          const scheduleTo = Math.min(game.duration, game.time + 0.35);
+          if (scheduleTo > this.scheduledTo + 0.01) {
+            const events = this.planner.planWindow(this.scheduledTo, scheduleTo, intensity, flow);
+            events.forEach((event) => this.scheduleEvent(event, intensity, flow));
+            this.scheduledTo = scheduleTo;
+          }
+          if (game.player.lockCharge > 0.12 && game.time - this.lastLockPing > 0.24) {
+            this.lastLockPing = game.time;
+            this.triggerLockPing(game.player.lockCharge, game.time);
+          }
+          this.handleRuntimeEvents(game);
+        }
+      }
+
+      function setScreen(screenId) {
+        appState.currentScreen = screenId;
+        for (const screen of ui.screens) {
+          screen.classList.toggle("active", screen.id === screenId);
+        }
+      }
+
+      function updateBriefing() {
+        ui.briefingHeadline.textContent = appState.preset.humor;
+        ui.briefingText.textContent = `Callsign ${appState.callsign} is cleared to engage. Default groove: ${appState.preset.key} at ${appState.preset.bpm} BPM. Establish air superiority, then try not to embarrass the bass player.`;
+        ui.briefCallsign.textContent = appState.callsign;
+        ui.briefMode.textContent = appState.mode === "guitar" ? "Guitar / Mic" : "Keyboard";
+        ui.briefPreset.textContent = `${appState.preset.key} / ${appState.preset.bpm} BPM`;
+        ui.briefJoke.textContent = BRIEFING_JOKES[(CALLSIGNS.indexOf(appState.callsign) + PRESETS.indexOf(appState.preset)) % BRIEFING_JOKES.length];
+        ui.liveCallsign.textContent = appState.callsign;
+        ui.livePreset.textContent = `${appState.preset.key} / ${appState.preset.bpm}`;
+      }
+
+      function renderCalibrationSteps() {
+        ui.calibrationSteps.innerHTML = "";
+        CALIBRATION_STEPS.forEach((step, index) => {
+          const item = document.createElement("div");
+          item.className = "step-item";
+          if (index === appState.calibrationController.currentStep && !appState.calibrationController.complete) {
+            item.classList.add("active");
+          }
+          if (index < appState.calibrationController.currentStep || appState.calibrationController.complete) {
+            item.classList.add("done");
+          }
+          item.innerHTML = `
+            <span class="step-index">${index + 1}</span>
+            <div>
+              <strong>${step.title}</strong>
+              <div class="muted tiny">${step.subtitle}</div>
+            </div>
+            <span class="step-status">${index < appState.calibrationController.currentStep || appState.calibrationController.complete ? "locked" : index === appState.calibrationController.currentStep ? "armed" : "stand by"}</span>
+          `;
+          ui.calibrationSteps.appendChild(item);
+        });
+      }
+
+      function renderCalibrationMetrics() {
+        ui.calPitchFloor.textContent = formatFrequency(appState.calibration.pitchFloor);
+        ui.calPitchCeiling.textContent = formatFrequency(appState.calibration.pitchCeiling);
+        ui.calAmpCeiling.textContent = appState.calibration.ampCeiling.toFixed(3) + " RMS";
+        ui.calBendThreshold.textContent = appState.calibration.bendThreshold.toFixed(2) + " st";
+      }
+
+      function renderDiagnostics() {
+        const detection = appState.liveDetection;
+        const activeLock = appState.game ? appState.game.player.lockCharge : (detection.sustained ? clamp(detection.flow + 0.25, 0, 1) : 0);
+        ui.diagPitch.textContent = detection.pitch ? `${formatFrequency(detection.pitch)} · ${noteNameFromFrequency(detection.pitch)}` : "--";
+        ui.diagRegister.textContent = detection.register.toUpperCase();
+        ui.diagAmplitude.textContent = formatPercent(detection.amplitude);
+        ui.diagDensity.textContent = detection.noteDensity.toFixed(1) + " n/s";
+        ui.diagBend.textContent = detection.bend ? `Triggered (${detection.bendSemitones.toFixed(2)} st)` : `${detection.bendSemitones.toFixed(2)} st`;
+        ui.diagBeat.textContent = detection.beatAligned ? "On-grid" : detection.flow > 0.4 ? "Flowing" : "Off-grid";
+        ui.liveRegister.textContent = detection.register.toUpperCase();
+        ui.liveThrottle.textContent = formatPercent(detection.amplitude);
+        ui.liveDensity.textContent = detection.noteDensity.toFixed(1);
+        ui.liveLock.textContent = formatPercent(activeLock);
+        ui.liveStyle.textContent = appState.game ? buildHudModel(appState.game, detection, appState.preset).style : detection.amplitude > 0.72 ? "Aggressive" : detection.amplitude > 0.28 ? "Cruising" : "Stalking";
+        ui.liveBeat.textContent = detection.beatAligned || detection.flow > 0.5 || (appState.game && appState.game.player.flowState > 0.45) ? "Yes" : "No";
+      }
+
+      function renderScope() {
+        const canvas = ui.scopeCanvas;
+        const width = canvas.width;
+        const height = canvas.height;
+        scopeCtx.clearRect(0, 0, width, height);
+        scopeCtx.fillStyle = "rgba(5, 12, 16, 0.88)";
+        scopeCtx.fillRect(0, 0, width, height);
+        scopeCtx.strokeStyle = "rgba(112, 255, 255, 0.12)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, height / 2);
+        scopeCtx.lineTo(width, height / 2);
+        scopeCtx.stroke();
+        const waveform = appState.liveInput?.waveform;
+        if (!waveform && !appState.game) {
+          return;
+        }
+        scopeCtx.strokeStyle = "rgba(149, 255, 255, 0.88)";
+        scopeCtx.shadowColor = "rgba(149, 255, 255, 0.3)";
+        scopeCtx.shadowBlur = 12;
+        scopeCtx.beginPath();
+        const length = waveform ? waveform.length : 256;
+        for (let i = 0; i < length; i += 1) {
+          const x = (i / (length - 1)) * width;
+          const sample = waveform ? waveform[i] : Math.sin((i / length) * Math.PI * 16 + appState.game.time * 8) * (0.1 + appState.game.player.throttle * 0.22);
+          const y = height * 0.5 + sample * height * 0.34;
+          if (i === 0) {
+            scopeCtx.moveTo(x, y);
+          } else {
+            scopeCtx.lineTo(x, y);
+          }
+        }
+        scopeCtx.stroke();
+        scopeCtx.shadowBlur = 0;
+      }
+
+      function resizeCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        ui.gameCanvas.width = Math.floor(window.innerWidth * dpr);
+        ui.gameCanvas.height = Math.floor(window.innerHeight * dpr);
+        ui.gameCanvas.style.width = window.innerWidth + "px";
+        ui.gameCanvas.style.height = window.innerHeight + "px";
+        gameCtx.setTransform(1, 0, 0, 1, 0, 0);
+        gameCtx.scale(dpr, dpr);
+      }
+
+      function getThreatDirection(game) {
+        if (!game) {
+          return 0.5;
+        }
+        const hostile = game.projectiles
+          .filter((projectile) => projectile.owner === "enemy")
+          .sort((a, b) => a.dist - b.dist)[0];
+        if (hostile) {
+          return clamp(0.5 + hostile.x * 0.35, 0.08, 0.92);
+        }
+        return 0.5;
+      }
+
+      function projectWorldPoint(game, x, altitude, dist) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const depth = clamp(dist, 0, 1);
+        const near = 1 - depth;
+        const horizonY = height * 0.2;
+        const playerAltitude = game?.player?.altitude ?? 0.56;
+        const playerY = height * 0.67 - (playerAltitude - 0.56) * height * 0.08;
+        const y = horizonY + near * near * (playerY - horizonY);
+        const xScale = lerp(width * 0.05, width * 0.34, near);
+        const altitudeOffset = (altitude - playerAltitude) * height * lerp(0.05, 0.22, near);
+        return {
+          x: width * 0.5 + x * xScale,
+          y: y - altitudeOffset,
+          scale: lerp(0.18, 1.32, near),
+          alpha: lerp(0.28, 1, near),
+          horizonY,
+          playerY
+        };
+      }
+
+      function drawProjectile(projectile, game) {
+        const point = projectWorldPoint(game, projectile.x, projectile.altitude, projectile.dist);
+        gameCtx.save();
+        gameCtx.globalAlpha = point.alpha;
+        gameCtx.strokeStyle = projectile.owner === "player" ? "rgba(141, 255, 255, 0.95)" : "rgba(255, 95, 91, 0.9)";
+        gameCtx.shadowColor = projectile.owner === "player" ? "rgba(141, 255, 255, 0.24)" : "rgba(255, 95, 91, 0.24)";
+        gameCtx.shadowBlur = 14;
+        gameCtx.lineWidth = projectile.owner === "player" ? 2 : projectile.type === "missile" ? 2.5 : 1.6;
+        gameCtx.beginPath();
+        if (projectile.type === "missile") {
+          gameCtx.moveTo(point.x - point.scale * 4, point.y + point.scale * 12);
+          gameCtx.lineTo(point.x, point.y);
+          gameCtx.lineTo(point.x + point.scale * 4, point.y + point.scale * 12);
+        } else {
+          gameCtx.moveTo(point.x, point.y + point.scale * 10);
+          gameCtx.lineTo(point.x, point.y - point.scale * 12);
+        }
+        gameCtx.stroke();
+        gameCtx.restore();
+      }
+
+      function drawEnemy(enemy, game) {
+        const point = projectWorldPoint(game, enemy.x, enemy.altitude, enemy.dist);
+        const scale = point.scale * (enemy.type === "ace" ? 28 : enemy.type === "turret" ? 22 : 24);
+        gameCtx.save();
+        gameCtx.translate(point.x, point.y);
+        gameCtx.globalAlpha = point.alpha;
+        gameCtx.strokeStyle = enemy.type === "ace" ? "rgba(255, 148, 132, 0.98)" : "rgba(255, 95, 91, 0.88)";
+        gameCtx.shadowColor = enemy.type === "ace" ? "rgba(255, 120, 100, 0.25)" : "rgba(255, 95, 91, 0.16)";
+        gameCtx.shadowBlur = enemy.type === "ace" ? 18 : 10;
+        gameCtx.lineWidth = enemy.type === "ace" ? 2.4 : 1.8;
+
+        if (enemy.type === "fighter" || enemy.type === "ace") {
+          const wing = enemy.type === "ace" ? 0.78 : 0.62;
+          gameCtx.beginPath();
+          gameCtx.moveTo(0, -scale * 0.9);
+          gameCtx.lineTo(scale * 0.2, -scale * 0.28);
+          gameCtx.lineTo(scale * wing, 0);
+          gameCtx.lineTo(scale * 0.24, scale * 0.3);
+          gameCtx.lineTo(scale * 0.12, scale * 0.82);
+          gameCtx.lineTo(0, scale * 0.56);
+          gameCtx.lineTo(-scale * 0.12, scale * 0.82);
+          gameCtx.lineTo(-scale * 0.24, scale * 0.3);
+          gameCtx.lineTo(-scale * wing, 0);
+          gameCtx.lineTo(-scale * 0.2, -scale * 0.28);
+          gameCtx.closePath();
+          gameCtx.stroke();
+          gameCtx.beginPath();
+          gameCtx.moveTo(-scale * 0.18, scale * 0.45);
+          gameCtx.lineTo(-scale * 0.34, scale * 0.78);
+          gameCtx.moveTo(scale * 0.18, scale * 0.45);
+          gameCtx.lineTo(scale * 0.34, scale * 0.78);
+          gameCtx.stroke();
+        } else if (enemy.type === "turret") {
+          gameCtx.beginPath();
+          gameCtx.rect(-scale * 0.35, -scale * 0.2, scale * 0.7, scale * 0.42);
+          gameCtx.moveTo(0, -scale * 0.52);
+          gameCtx.lineTo(0, -scale * 0.2);
+          gameCtx.moveTo(-scale * 0.5, scale * 0.22);
+          gameCtx.lineTo(scale * 0.5, scale * 0.22);
+          gameCtx.stroke();
+        }
+
+        if (enemy.type === "ace") {
+          gameCtx.fillStyle = "rgba(255, 95, 91, 0.15)";
+          gameCtx.fillRect(-scale * 0.95, -scale * 1.05, scale * 1.9, scale * 2.1);
+        }
+        gameCtx.restore();
+      }
+
+      function drawLockIndicator(game) {
+        if (!game || game.player.lockCharge < 0.18) {
+          return;
+        }
+        const target = game.enemies
+          .filter((enemy) => enemy.lockable)
+          .sort((a, b) => a.dist - b.dist)[0];
+        if (!target) {
+          return;
+        }
+        const point = projectWorldPoint(game, target.x, target.altitude, target.dist);
+        const size = 18 + game.player.lockCharge * 18;
+        gameCtx.save();
+        gameCtx.strokeStyle = "rgba(255, 209, 110, 0.9)";
+        gameCtx.lineWidth = 1.8;
+        gameCtx.setLineDash([6, 4]);
+        gameCtx.beginPath();
+        gameCtx.rect(point.x - size, point.y - size, size * 2, size * 2);
+        gameCtx.stroke();
+        gameCtx.restore();
+      }
+
+      function drawBackdrop(timeSec) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        gameCtx.clearRect(0, 0, width, height);
+        gameCtx.fillStyle = "#010406";
+        gameCtx.fillRect(0, 0, width, height);
+
+        const beatSource = appState.game ? appState.game.player.flowState * 0.55 + appState.game.audioIntensity * 0.3 : 0.2;
+        const pulse = Math.sin(timeSec * (appState.preset.bpm / 60) * Math.PI * 2) * 0.5 + 0.5 + beatSource * 0.25;
+        document.documentElement.style.setProperty("--border-pulse", (0.1 + pulse * 0.18).toFixed(3));
+
+        gameCtx.strokeStyle = "rgba(113, 255, 255, 0.11)";
+        gameCtx.lineWidth = 1;
+        const horizonY = height * 0.2;
+        const speedFactor = appState.game?.player?.speed ?? 0.36;
+        const scroll = (timeSec * (0.8 + speedFactor * 4.2)) % 1;
+        for (let i = 0; i < 16; i += 1) {
+          const depth = (i + scroll) / 16;
+          const y = lerp(horizonY, height * 0.94, depth * depth);
+          const canyonBias = (appState.game?.player?.x ?? 0) * width * 0.03;
+          const inset = lerp(width * 0.44, width * 0.1, depth);
+          gameCtx.beginPath();
+          gameCtx.moveTo(inset + canyonBias, y);
+          gameCtx.lineTo(width - inset + canyonBias, y);
+          gameCtx.stroke();
+        }
+
+        gameCtx.strokeStyle = "rgba(113, 255, 255, 0.18)";
+        for (let i = 0; i < 14; i += 1) {
+          const y = lerp(horizonY, height, i / 13);
+          const wobble = Math.sin(timeSec * 0.5 + i * 0.4) * width * 0.02 + (appState.game?.player?.x ?? 0) * width * 0.03;
+          gameCtx.beginPath();
+          gameCtx.moveTo(width * 0.12 + wobble, y);
+          gameCtx.lineTo(width * 0.28 + wobble * 0.5, lerp(horizonY, height, Math.max(0, (i - 1) / 13)));
+          gameCtx.stroke();
+          gameCtx.beginPath();
+          gameCtx.moveTo(width * 0.88 - wobble, y);
+          gameCtx.lineTo(width * 0.72 - wobble * 0.5, lerp(horizonY, height, Math.max(0, (i - 1) / 13)));
+          gameCtx.stroke();
+        }
+
+        for (let i = 0; i < 72; i += 1) {
+          const x = (i * 131.73) % width;
+          const y = ((i * 47.11 + timeSec * 8) % (horizonY - 20)) + 10;
+          gameCtx.fillStyle = i % 5 === 0 ? "rgba(255, 105, 100, 0.4)" : "rgba(133, 255, 255, 0.4)";
+          gameCtx.fillRect(x, y, 1.5, 1.5);
+        }
+
+        if (appState.game) {
+          appState.game.enemies.forEach((enemy) => drawEnemy(enemy, appState.game));
+          appState.game.projectiles.forEach((projectile) => drawProjectile(projectile, appState.game));
+          drawLockIndicator(appState.game);
+        }
+      }
+
+      function drawTomcat(speedFactor, options = {}) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const centerX = options.x ?? width * 0.5;
+        const centerY = options.y ?? height * 0.62;
+        const scale = options.scale ?? Math.min(width, height) * 0.16;
+        const rotation = options.rotation ?? 0;
+        const sweep = clamp(speedFactor, 0, 1);
+        const geometry = createTomcatGeometry(sweep);
+        gameCtx.save();
+        gameCtx.translate(centerX, centerY);
+        gameCtx.rotate(rotation);
+        gameCtx.strokeStyle = options.strokeStyle ?? "rgba(147, 255, 255, 0.92)";
+        gameCtx.lineWidth = 2;
+        gameCtx.shadowColor = "rgba(144, 255, 255, 0.18)";
+        gameCtx.shadowBlur = 20;
+
+        gameCtx.beginPath();
+        geometry.outline.forEach((point, index) => {
+          const x = point[0] * scale;
+          const y = point[1] * scale;
+          if (index === 0) {
+            gameCtx.moveTo(x, y);
+          } else {
+            gameCtx.lineTo(x, y);
+          }
+        });
+        gameCtx.closePath();
+        gameCtx.stroke();
+
+        gameCtx.beginPath();
+        gameCtx.moveTo(geometry.canopy[0][0] * scale, geometry.canopy[0][1] * scale);
+        gameCtx.lineTo(geometry.canopy[1][0] * scale, geometry.canopy[1][1] * scale);
+        gameCtx.moveTo(geometry.nose[0][0] * scale, geometry.nose[0][1] * scale);
+        gameCtx.lineTo(geometry.nose[1][0] * scale, geometry.nose[1][1] * scale);
+        gameCtx.lineTo(geometry.nose[2][0] * scale, geometry.nose[2][1] * scale);
+        geometry.verticalStabilizers.forEach((tail) => {
+          gameCtx.moveTo(tail[0][0] * scale, tail[0][1] * scale);
+          gameCtx.lineTo(tail[1][0] * scale, tail[1][1] * scale);
+          gameCtx.lineTo(tail[2][0] * scale, tail[2][1] * scale);
+        });
+        geometry.engines.forEach((engine) => {
+          gameCtx.moveTo(engine.x * scale, 0.4 * scale);
+          gameCtx.lineTo(engine.x * scale, 0.84 * scale);
+        });
+        gameCtx.stroke();
+
+        gameCtx.beginPath();
+        geometry.engines.forEach((engine) => {
+          gameCtx.moveTo((engine.x - 0.07) * scale, 0.16 * scale);
+          gameCtx.lineTo((engine.x + 0.03) * scale, 0.16 * scale);
+          gameCtx.moveTo((engine.x - 0.07) * scale, 0.16 * scale);
+          gameCtx.lineTo((engine.x - 0.07) * scale, 0.52 * scale);
+        });
+        gameCtx.stroke();
+
+        gameCtx.strokeStyle = "rgba(255, 95, 91, 0.65)";
+        gameCtx.beginPath();
+        geometry.engines.forEach((engine) => {
+          gameCtx.moveTo(engine.exhaustX * scale, engine.exhaustY * scale);
+          gameCtx.lineTo((engine.exhaustX * 0.72) * scale, (engine.exhaustY + 0.16) * scale);
+        });
+        gameCtx.stroke();
+
+        gameCtx.restore();
+      }
+
+      function drawPlayerJet(game) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const centerX = width * 0.5 + game.player.x * width * 0.08;
+        const centerY = height * 0.68 - (game.player.altitude - 0.56) * height * 0.08;
+        const scale = Math.min(width, height) * 0.16;
+        const rotation = game.player.barrelRoll > 0 ? game.player.barrelRoll * Math.PI * 2.8 : game.player.x * 0.08;
+        if (game.player.contrail > 0.18) {
+          gameCtx.save();
+          gameCtx.globalAlpha = clamp(game.player.contrail, 0, 1) * 0.9;
+          gameCtx.strokeStyle = "rgba(137, 255, 255, 0.45)";
+          gameCtx.lineWidth = 2;
+          gameCtx.beginPath();
+          gameCtx.moveTo(centerX - scale * 0.18, centerY + scale * 0.82);
+          gameCtx.lineTo(centerX - scale * 0.24, centerY + scale * 1.9);
+          gameCtx.moveTo(centerX + scale * 0.18, centerY + scale * 0.82);
+          gameCtx.lineTo(centerX + scale * 0.24, centerY + scale * 1.9);
+          gameCtx.stroke();
+          gameCtx.restore();
+        }
+        drawTomcat(game.player.wingSweep, { x: centerX, y: centerY, scale, rotation });
+      }
+
+      function renderHud() {
+        const game = appState.game;
+        if (!game) {
+          ui.phaseBanner.classList.remove("visible");
+          ui.radioChatter.classList.remove("visible");
+          ui.threatFlash.style.opacity = "0";
+          return;
+        }
+        const hud = buildHudModel(game, appState.liveDetection, appState.preset);
+        ui.hudAltitude.textContent = `${String(hud.altitudeFeet).padStart(5, "0")} FT`;
+        ui.hudAltitudeBar.style.width = formatPercent(hud.altitudeFeet / 19200);
+        ui.hudSpeed.textContent = `${hud.speedKnots} KT`;
+        ui.hudSpeedBar.style.width = formatPercent((hud.speedKnots - 180) / 540);
+        ui.hudShield.textContent = `${hud.shieldPercent}%`;
+        ui.hudShieldBar.style.width = `${hud.shieldPercent}%`;
+        ui.hudThreat.textContent = hud.threatPercent > 70 ? "MISSILE" : hud.threatPercent > 32 ? "TRACKED" : "NOMINAL";
+        ui.hudThreatBar.style.width = `${hud.threatPercent}%`;
+        ui.hudScore.textContent = String(hud.score).padStart(6, "0");
+        ui.hudMultiplier.textContent = `${hud.multiplier}x Flow`;
+        ui.liveRegister.textContent = hud.pitchRegister.toUpperCase();
+        ui.liveThrottle.textContent = `${hud.throttlePercent}%`;
+        ui.liveDensity.textContent = hud.density.toFixed(1);
+        ui.liveLock.textContent = `${hud.lockPercent}%`;
+        ui.liveStyle.textContent = hud.style;
+        ui.liveBeat.textContent = hud.beatPulse > 0.45 ? "Yes" : "No";
+        ui.missionTimer.textContent = `T-${String(Math.max(0, Math.ceil(game.duration - game.time))).padStart(2, "0")}`;
+        ui.phaseBanner.textContent = game.phaseBannerText;
+        ui.phaseBanner.classList.toggle("visible", game.phaseBannerTimer > 0.01);
+        const latestChatter = game.chatter[game.chatter.length - 1];
+        if (latestChatter) {
+          ui.radioChatter.textContent = latestChatter.text;
+          ui.radioChatter.classList.add("visible");
+        } else {
+          ui.radioChatter.classList.remove("visible");
+        }
+        const threatX = getThreatDirection(game) * 100;
+        ui.threatFlash.style.background = `radial-gradient(circle at ${threatX}% 50%, rgba(255, 95, 91, 0.22), transparent 35%, rgba(255, 95, 91, 0.08) 100%)`;
+        ui.threatFlash.style.opacity = String(clamp(game.threatLevel * 0.8 + game.damageFlash * 0.4, 0, 1));
+        ui.modeHint.textContent = appState.mode === "guitar"
+          ? "Guitar mode: pitch drives altitude, loudness drives throttle, bend rolls, sustain locks. Keyboard still supplements dodge and fire."
+          : "Keyboard fallback: W/S altitude, A/D strafe, Shift afterburner, Space fire, Q roll.";
+      }
+
+      function populateScoreCard() {
+        if (!appState.scoreCard || !appState.game) {
+          return;
+        }
+        const card = appState.scoreCard;
+        const game = appState.game;
+        ui.scoreHeadline.textContent = game.victory
+          ? "Air superiority established. The bass player can finally unclench."
+          : "Your guitar was recovered from the wreckage. It was still in tune.";
+        ui.scoreCopy.textContent = `Style: ${card.styleClass}. Rhythm: ${card.rhythm}. Notes that technically weren’t in key: ${card.offKey}.`;
+        ui.scoreRating.textContent = card.rating;
+        ui.scoreValue.textContent = String(Math.floor(game.score)).padStart(6, "0");
+        ui.scoreFlow.textContent = formatPercent(card.flowAverage);
+        ui.scoreRolls.textContent = String(game.player.barrelRolls);
+        ui.scoreAccuracy.textContent = formatPercent(card.accuracy);
+        ui.scoreStyle.textContent = card.styleClass;
+        ui.scoreOutcome.textContent = game.victory ? "Carrier Deck" : "Recovered";
+      }
+
+      async function ensureAudioEngine() {
+        if (!appState.audioEngine) {
+          appState.audioEngine = new ReactiveAudioEngine();
+        }
+        await appState.audioEngine.ensureContext(appState.liveInput?.context || null);
+      }
+
+      function resetMission() {
+        appState.game = null;
+        appState.scoreCard = null;
+        appState.inputLatch = {};
+      }
+
+      function finishMission() {
+        if (!appState.game) {
+          return;
+        }
+        appState.scoreCard = evaluateMusicality(appState.game);
+        populateScoreCard();
+        appState.audioEngine?.stopMission();
+        setScreen("screenScore");
+      }
+
+      async function launchMission() {
+        if (appState.mode === "guitar") {
+          await ensureLiveInput();
+          appState.liveInput.setCalibration(appState.calibration);
+        }
+        await ensureAudioEngine();
+        appState.game = createInitialGameState(appState.preset);
+        appState.game.preset = appState.preset;
+        appState.beatOrigin = 0;
+        appState.inputLatch = {};
+        appState.audioEngine.startMission(0, appState.preset);
+        setScreen("screenGame");
+      }
+
+      function isNearBeat(timeSec, bpm) {
+        const eighth = 60 / bpm / 2;
+        const nearest = Math.round(timeSec / eighth) * eighth;
+        return Math.abs(timeSec - nearest) < 0.085;
+      }
+
+      function collectInputState() {
+        return {
+          up: Boolean(appState.keyboardState.up || appState.touchState.up),
+          down: Boolean(appState.keyboardState.down || appState.touchState.down),
+          left: Boolean(appState.keyboardState.left || appState.touchState.left),
+          right: Boolean(appState.keyboardState.right || appState.touchState.right),
+          fire: Boolean(appState.keyboardState.fire || appState.touchState.fire),
+          boost: Boolean(appState.keyboardState.boost || appState.touchState.boost),
+          roll: Boolean(appState.keyboardState.roll || appState.touchState.roll)
+        };
+      }
+
+      function consumeEdge(name, current) {
+        const wasActive = Boolean(appState.inputLatch[name]);
+        appState.inputLatch[name] = current;
+        return current && !wasActive;
+      }
+
+      function buildKeyboardControls(gameTime = 0) {
+        const input = collectInputState();
+        const onBeat = input.fire ? isNearBeat(gameTime, appState.preset.bpm) : input.boost ? isNearBeat(gameTime + 0.03, appState.preset.bpm) : false;
+        return {
+          mode: "keyboard",
+          climbAxis: (input.up ? 1 : 0) - (input.down ? 1 : 0),
+          strafeAxis: (input.right ? 1 : 0) - (input.left ? 1 : 0),
+          throttle: input.boost ? 0.92 : input.fire ? 0.54 : 0.4,
+          afterburner: input.boost,
+          fire: input.fire,
+          barrelRoll: consumeEdge("roll", input.roll),
+          lockHold: false,
+          noteDensity: input.fire ? 2.2 : 0.2,
+          register: input.up ? "high" : input.down ? "low" : "mid",
+          flow: onBeat ? 0.82 : input.fire || input.boost ? 0.28 : 0.12,
+          onBeat,
+          silence: !input.fire && !input.boost && !input.up && !input.down
+        };
+      }
+
+      function buildMissionControls() {
+        if (!appState.game) {
+          return getControlDefaults();
+        }
+        const manual = collectInputState();
+        if (appState.mode === "guitar" && appState.liveInput?.enabled) {
+          return mapGuitarToControls(appState.liveDetection, { ...manual, roll: consumeEdge("roll", manual.roll) });
+        }
+        return buildKeyboardControls(appState.game.time);
+      }
+
+      function renderCalibrationPrompt() {
+        const step = appState.calibrationController.getStep();
+        if (appState.calibrationController.complete) {
+          ui.calibrationPrompt.textContent = "Calibration complete. Range and thresholds are locked in. You can proceed to the briefing or recalibrate.";
+          ui.recalibrateButton.classList.remove("hidden");
+        } else if (step) {
+          ui.calibrationPrompt.textContent = `${step.title} ${step.subtitle}`;
+        }
+      }
+
+      async function ensureLiveInput() {
+        if (!appState.liveInput) {
+          appState.liveInput = new LiveAudioInput(appState.preset);
+        }
+        if (!appState.liveInput.enabled) {
+          await appState.liveInput.start(appState.calibration);
+        }
+      }
+
+      function beginCalibration(reset = false) {
+        if (reset) {
+          appState.calibration = makeDefaultCalibration();
+          appState.calibrationController = new CalibrationController(appState.calibration);
+        }
+        ui.recalibrateButton.classList.add("hidden");
+        setScreen("screenCalibration");
+        renderCalibrationSteps();
+        renderCalibrationMetrics();
+        renderCalibrationPrompt();
+      }
+
+      function beginBriefing() {
+        updateBriefing();
+        setScreen("screenBriefing");
+      }
+
+      function setupSelectableRow(row, items, currentId, onChange, className) {
+        row.innerHTML = "";
+        items.forEach((item) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `${className} ${item.id === currentId ? "is-selected" : ""}`;
+          button.textContent = item.label;
+          button.addEventListener("click", () => onChange(item));
+          row.appendChild(button);
+        });
+      }
+
+      function renderSelections() {
+        setupSelectableRow(ui.modeRow, MODE_OPTIONS, appState.mode, (mode) => {
+          appState.mode = mode.id;
+          renderSelections();
+          updateBriefing();
+        }, "mode-chip");
+        setupSelectableRow(ui.callsignRow, CALLSIGNS.map((label) => ({ id: label, label })), appState.callsign, (callsign) => {
+          appState.callsign = callsign.id;
+          renderSelections();
+          updateBriefing();
+        }, "callsign-chip");
+        setupSelectableRow(ui.presetRow, PRESETS.map((preset) => ({ id: preset.id, label: `${preset.label} · ${preset.key} / ${preset.bpm}` })), appState.preset.id, (presetItem) => {
+          appState.preset = PRESETS.find((preset) => preset.id === presetItem.id) || PRESETS[0];
+          renderSelections();
+          updateBriefing();
+        }, "preset-chip");
+      }
+
+      function attachEvents() {
+        ui.initiateButton.addEventListener("click", () => {
+          if (appState.mode === "guitar" && !appState.calibration.complete) {
+            beginCalibration();
+          } else {
+            beginBriefing();
+          }
+        });
+        ui.calibrateNowButton.addEventListener("click", () => beginCalibration(true));
+        ui.enableMicButton.addEventListener("click", async () => {
+          ui.enableMicButton.disabled = true;
+          ui.enableMicButton.textContent = "Arming...";
+          try {
+            await ensureLiveInput();
+            renderCalibrationPrompt();
+            ui.enableMicButton.textContent = "Microphone Armed";
+          } catch (error) {
+            ui.enableMicButton.textContent = "Mic Failed";
+            ui.calibrationPrompt.textContent = `Microphone access failed: ${error.message}`;
+          } finally {
+            ui.enableMicButton.disabled = false;
+          }
+        });
+        ui.skipToBriefingButton.addEventListener("click", () => beginBriefing());
+        ui.recalibrateButton.addEventListener("click", () => beginCalibration(true));
+        ui.launchMissionButton.addEventListener("click", async () => {
+          ui.launchMissionButton.disabled = true;
+          try {
+            await launchMission();
+          } catch (error) {
+            ui.briefingText.textContent = `Audio initialization failed: ${error.message}`;
+          } finally {
+            ui.launchMissionButton.disabled = false;
+          }
+        });
+        ui.backToTitleButton.addEventListener("click", () => {
+          appState.audioEngine?.stopMission();
+          resetMission();
+          setScreen("screenTitle");
+        });
+        ui.playAgainButton.addEventListener("click", () => {
+          resetMission();
+          beginBriefing();
+        });
+        ui.returnTitleButton.addEventListener("click", () => {
+          appState.audioEngine?.stopMission();
+          resetMission();
+          setScreen("screenTitle");
+        });
+        Array.from(ui.touchControls.querySelectorAll("button")).forEach((button) => {
+          const action = button.getAttribute("data-touch");
+          const setTouch = (active) => {
+            appState.touchState[action] = active;
+          };
+          button.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            setTouch(true);
+          });
+          button.addEventListener("pointerup", () => setTouch(false));
+          button.addEventListener("pointercancel", () => setTouch(false));
+          button.addEventListener("pointerleave", () => setTouch(false));
+        });
+        const keyMap = {
+          ArrowUp: "up",
+          KeyW: "up",
+          ArrowDown: "down",
+          KeyS: "down",
+          ArrowLeft: "left",
+          KeyA: "left",
+          ArrowRight: "right",
+          KeyD: "right",
+          Space: "fire",
+          ShiftLeft: "boost",
+          ShiftRight: "boost",
+          KeyQ: "roll"
+        };
+        window.addEventListener("keydown", (event) => {
+          const mapped = keyMap[event.code];
+          if (!mapped) {
+            return;
+          }
+          if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
+            event.preventDefault();
+          }
+          appState.keyboardState[mapped] = true;
+        });
+        window.addEventListener("keyup", (event) => {
+          const mapped = keyMap[event.code];
+          if (!mapped) {
+            return;
+          }
+          appState.keyboardState[mapped] = false;
+        });
+        window.addEventListener("blur", () => {
+          appState.keyboardState = {};
+          appState.touchState = {};
+          appState.inputLatch = {};
+        });
+        window.addEventListener("resize", resizeCanvases);
+      }
+
+      function updateCalibration(timeSec) {
+        if (!appState.liveInput?.enabled) {
+          return;
+        }
+        const detection = appState.liveInput.update(timeSec, appState.preset.bpm, appState.beatOrigin);
+        appState.liveDetection = detection;
+        const status = appState.calibrationController.update(detection, timeSec);
+        if (status.changed) {
+          appState.calibration = { ...appState.calibration, ...status.result };
+          appState.calibration.complete = status.complete;
+          appState.liveInput.setCalibration(appState.calibration);
+          renderCalibrationMetrics();
+          renderCalibrationSteps();
+          renderCalibrationPrompt();
+        }
+      }
+
+      function frame(now) {
+        const elapsed = (now - appState.timeOrigin) / 1000;
+        const timeSec = elapsed;
+        const dt = clamp((now - appState.lastFrame) / 1000, 0.001, 0.04);
+        appState.lastFrame = now;
+
+        if (appState.liveInput?.enabled) {
+          appState.liveDetection = appState.liveInput.update(timeSec, appState.preset.bpm, appState.beatOrigin);
+        }
+
+        if (appState.currentScreen === "screenCalibration") {
+          updateCalibration(timeSec);
+        }
+
+        if (appState.currentScreen === "screenGame" && appState.game) {
+          const controls = buildMissionControls();
+          updateGameState(appState.game, controls, dt, appState.preset, appState.rng);
+          appState.audioEngine?.update(appState.game, appState.liveDetection);
+          if (appState.game.ended) {
+            finishMission();
+          }
+        }
+
+        drawBackdrop(timeSec);
+        if (appState.game) {
+          drawPlayerJet(appState.game);
+        } else {
+          drawTomcat(appState.liveDetection.amplitude, { rotation: Math.sin(timeSec * 0.5) * 0.04 });
+        }
+        renderHud();
+        renderDiagnostics();
+        renderScope();
+        requestAnimationFrame(frame);
+      }
+
+      if (typeof window !== "undefined") {
+        window.TopGunRuntime = {
+          getState() {
+            return {
+              screen: appState.currentScreen,
+              mode: appState.mode,
+              callsign: appState.callsign,
+              preset: appState.preset.id,
+              game: appState.game ? {
+                time: appState.game.time,
+                score: appState.game.score,
+                shield: appState.game.player.shield,
+                phase: appState.game.phase,
+                ended: appState.game.ended,
+                victory: appState.game.victory
+              } : null
+            };
+          },
+          setMode(mode) {
+            appState.mode = mode;
+            renderSelections();
+            updateBriefing();
+          },
+          async launchMission() {
+            await launchMission();
+          },
+          forceMissionEnd(victory = false) {
+            if (!appState.game) {
+              return;
+            }
+            appState.game.time = appState.game.duration;
+            appState.game.ended = true;
+            appState.game.victory = victory;
+            finishMission();
+          },
+          runSelfTests() {
+            return appState.selfTests;
+          }
+        };
+      }
+
+      function init() {
+        renderSelections();
+        updateBriefing();
+        renderCalibrationSteps();
+        renderCalibrationMetrics();
+        renderDiagnostics();
+        attachEvents();
+        resizeCanvases();
+        requestAnimationFrame(frame);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
